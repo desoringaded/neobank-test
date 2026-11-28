@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Coffee, Download, Layers3, Leaf, Plus, RotateCcw, RotateCw, Signal, Wifi, BatteryFull, X } from 'lucide-react'
-import { accounts, formatCompact, formatMoney, initialLedger, parseAmount, recipients, screens, shootCount, type Account, type AccountId, type Entry, type Ledger, type Operation, type Screen } from './bank'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, BatteryFull, Check, ChevronDown, ChevronRight, Coffee, Download, Layers3, Leaf, Plus, RotateCcw, Signal, Wifi, X } from 'lucide-react'
+import { accounts, formatCompact, formatMoney, initialLedger, parseAmount, recipients, shootCount, type Account, type AccountId, type Entry, type Ledger, type Operation, type Screen } from './bank'
 import { Terrarium, type SceneEvent } from './Terrarium'
 
 const operationInfo = {
@@ -16,9 +16,29 @@ function Brand() {
 }
 
 function AccountSelector({ account, choose }: { account: Account; choose: (id: AccountId) => void }) {
-  return <div className="account-selector" aria-label="Счета">
-    {accounts.map(item => <button type="button" key={item.id} aria-pressed={account.id === item.id} onClick={() => choose(item.id)}><i style={{ '--dot': item.accent } as CSSProperties} />{item.name}</button>)}
-  </div>
+  return <label className="account-selector">
+    <span aria-hidden="true">•• {account.digits}</span>
+    <ChevronDown size={13} aria-hidden="true" />
+    <select value={account.id} onChange={event => choose(event.target.value as AccountId)} aria-label="Выбрать счёт">
+      {accounts.map(item => <option value={item.id} key={item.id}>{item.name} ·· {item.digits}</option>)}
+    </select>
+  </label>
+}
+
+function Device({ children, operation = false }: { children: ReactNode; operation?: boolean }) {
+  return <main className="device-stage">
+    <div className="phone-frame frame-black" aria-label="Интерактивный макет iPhone">
+      <div aria-hidden="true" className="phone-btn phone-btn-action" />
+      <div aria-hidden="true" className="phone-btn phone-btn-volup" />
+      <div aria-hidden="true" className="phone-btn phone-btn-voldown" />
+      <div aria-hidden="true" className="phone-btn phone-btn-power" />
+      <div aria-hidden="true" className="phone-notch" />
+      <div className={operation ? 'phone-viewport phone-display phone-display-operation' : 'phone-viewport phone-display'}>
+        <div className="status-bar-info" aria-hidden="true"><div>9:41</div><div><Signal size={13} /><Wifi size={13} /><BatteryFull size={18} /></div></div>
+        {children}
+      </div>
+    </div>
+  </main>
 }
 
 function ActivityRow({ item }: { item: Entry }) {
@@ -32,7 +52,7 @@ function ActivityRow({ item }: { item: Entry }) {
 
 function ActionButton({ operation, onClick }: { operation: Operation; onClick: () => void }) {
   const Icon = operation === 'deposit' ? Plus : ArrowUpRight
-  return <button type="button" className={operation === 'deposit' ? 'bank-action primary' : 'bank-action'} onClick={onClick}><Icon size={17} strokeWidth={1.9} />{operationInfo[operation].action}</button>
+  return <button type="button" className="bank-action glass" onClick={onClick}><Icon size={17} strokeWidth={1.9} />{operationInfo[operation].action}</button>
 }
 
 function OperationForm({ operation, account, balance, close, confirm }: { operation: Operation; account: Account; balance: number; close: () => void; confirm: (commit: Commit) => void }) {
@@ -74,17 +94,19 @@ function OperationForm({ operation, account, balance, close, confirm }: { operat
     <div className="operation-message">
       {error ? <span id="amount-error" role="alert">{error}</span> : <span id="amount-context">{operation === 'transfer' ? 'Перевод без комиссии' : growth ? 'Новых побегов: ' + growth : 'Мгновенное пополнение'}</span>}
     </div>
-    <button className="bank-action primary form-submit" type="submit">{info.action}{amount && !error ? ' ' + formatMoney(amount) : ''}<ArrowRight size={17} /></button>
+    <button className="bank-action form-submit" type="submit">{info.action}{amount && !error ? ' ' + formatMoney(amount) : ''}<ArrowRight size={17} /></button>
   </form>
 }
 
-function Phone({ account, choose, data, screen, navigate, confirm, receipt, sceneEvent, clearReceipt }: {
-  account: Account; choose: (id: AccountId) => void; data: Ledger[AccountId]; screen: Screen; navigate: (screen: Screen) => void; confirm: (commit: Commit) => void; receipt: Receipt | null; sceneEvent: SceneEvent | null; clearReceipt: () => void
+function Phone({ account, choose, data, screen, navigate, confirm, receipt, sceneEvent, clearReceipt, openStudio, reset }: {
+  account: Account; choose: (id: AccountId) => void; data: Ledger[AccountId]; screen: Screen; navigate: (screen: Screen) => void; confirm: (commit: Commit) => void; receipt: Receipt | null; sceneEvent: SceneEvent | null; clearReceipt: () => void; openStudio: () => void; reset: () => void
 }) {
   const [showAll, setShowAll] = useState(false)
   const homeHeading = useRef<HTMLDivElement>(null)
   const wasOperation = useRef(false)
   const isHome = screen === 'home'
+  const [rubles, fraction] = formatMoney(data.balance).split(',')
+  const numberSize = rubles.replace(/\s/g, '').length
 
   useEffect(() => {
     if (isHome && wasOperation.current) homeHeading.current?.focus({ preventScroll: true })
@@ -93,36 +115,38 @@ function Phone({ account, choose, data, screen, navigate, confirm, receipt, scen
 
   useEffect(() => { setShowAll(false) }, [account.id])
 
-  return <div className="phone" aria-label="Интерактивный макет iPhone">
-    <div className="phone-key phone-key-volume" /><div className="phone-key phone-key-power" />
-    <div className={'phone-display' + (!isHome ? ' phone-display-operation' : '')} style={{ '--account-accent': account.accent } as CSSProperties}>
-      <div className="status-bar" aria-hidden="true"><span>9:41</span><div className="dynamic-island"><i /></div><span><Signal size={13} /><Wifi size={13} /><BatteryFull size={18} /></span></div>
-      <div className="bank-scroll">
-        <div className="bank-home" inert={!isHome}>
-          <div className="bank-header"><Brand /><span className="avatar" aria-label="Геннадий">Г</span></div>
-          <AccountSelector account={account} choose={choose} />
-          <div className="balance" ref={homeHeading} tabIndex={-1}><span>Доступный баланс</span><strong aria-label={'Баланс ' + formatMoney(data.balance)}>{formatMoney(data.balance)}</strong></div>
-        </div>
-        <div className="bank-scene">
-          <Terrarium account={account.id} count={shootCount(data.balance)} focus={!isHome} event={sceneEvent} role="img" aria-label={account.garden} />
-          <div className="garden-label"><Leaf size={12} strokeWidth={1.6} />{account.garden}<span /><span>{shootCount(data.balance)} / 7</span></div>
-          {receipt && <div className="receipt" key={receipt.id} role="status"><span className="receipt-icon"><Check size={16} /></span><div><strong>{operationInfo[receipt.type].done}</strong><small>{operationInfo[receipt.type].direction}{formatMoney(receipt.amount)}{receipt.growth > 0 ? ' · +' + receipt.growth + ' ' + (receipt.growth === 1 ? 'побег' : receipt.growth < 5 ? 'побега' : 'побегов') : ''}</small></div><button className="icon-button" aria-label="Скрыть уведомление" onClick={clearReceipt}><X size={14} /></button></div>}
-        </div>
-        <div className="bank-bottom" inert={!isHome}>
-          <div className="bank-actions">
-            <ActionButton operation="deposit" onClick={() => navigate('deposit')} />
-            <ActionButton operation="transfer" onClick={() => navigate('transfer')} />
+  return <Device operation={!isHome}>
+    <div className="bank-scroll">
+      <div className="bank-home" inert={!isHome}>
+        <div className="bank-header">
+          <Brand />
+          <div className="header-actions">
+            <button className="icon-button" type="button" aria-label="Сбросить демо" title="Сбросить демо" onClick={reset}><RotateCcw size={16} /></button>
+            <button className="icon-button" type="button" aria-label="3D-объект" title="3D-объект" onClick={openStudio}><Layers3 size={16} /></button>
           </div>
-          <section className="activity" aria-label="Последние операции">
-            <div className="activity-head"><h2>Операции</h2>{data.activity.length > 1 && <button onClick={() => setShowAll(value => !value)} aria-expanded={showAll}>{showAll ? 'Свернуть' : 'Все'} {showAll ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</button>}</div>
-            <ul>{data.activity.slice(0, showAll ? undefined : 1).map(item => <ActivityRow key={item.id} item={item} />)}</ul>
-          </section>
+        </div>
+        <div className="balance glass" ref={homeHeading} tabIndex={-1}>
+          <div className="balance-header"><span>Баланс</span><AccountSelector account={account} choose={choose} /></div>
+          <strong className={numberSize >= 7 ? 'balance-value balance-value-compact' : 'balance-value'} aria-label={'Баланс ' + formatMoney(data.balance)}>{rubles}<small>,{fraction}</small></strong>
         </div>
       </div>
-      {!isHome && <OperationForm key={screen} operation={screen} account={account} balance={data.balance} close={() => navigate('home')} confirm={confirm} />}
-      <div className="home-indicator" aria-hidden="true" />
+      <div className="bank-scene">
+        <Terrarium account={account.id} count={shootCount(data.balance)} focus={!isHome} event={sceneEvent} role="img" aria-label={account.garden} />
+        {receipt && <div className="receipt" key={receipt.id} role="status"><span className="receipt-icon"><Check size={16} /></span><div><strong>{operationInfo[receipt.type].done}</strong><small>{operationInfo[receipt.type].direction}{formatMoney(receipt.amount)}{receipt.growth > 0 ? ' · +' + receipt.growth + ' ' + (receipt.growth === 1 ? 'побег' : receipt.growth < 5 ? 'побега' : 'побегов') : ''}</small></div><button className="icon-button" aria-label="Скрыть уведомление" onClick={clearReceipt}><X size={14} /></button></div>}
+      </div>
+      <div className="bank-bottom" inert={!isHome}>
+        <div className="bank-actions">
+          <ActionButton operation="deposit" onClick={() => navigate('deposit')} />
+          <ActionButton operation="transfer" onClick={() => navigate('transfer')} />
+        </div>
+        <section className="activity" aria-label="Последние операции">
+          <div className="activity-head"><h2>История</h2>{data.activity.length > 1 && <button onClick={() => setShowAll(value => !value)} aria-expanded={showAll} aria-label={showAll ? 'Свернуть историю' : 'Показать все операции'}>{showAll ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>}</div>
+          <ul>{data.activity.slice(0, showAll ? undefined : 1).map(item => <ActivityRow key={item.id} item={item} />)}</ul>
+        </section>
+      </div>
     </div>
-  </div>
+    {!isHome && <OperationForm key={screen} operation={screen} account={account} balance={data.balance} close={() => navigate('home')} confirm={confirm} />}
+  </Device>
 }
 
 function Studio({ account, choose, close }: { account: Account; choose: (id: AccountId) => void; close: () => void }) {
@@ -142,26 +166,26 @@ function Studio({ account, choose, close }: { account: Account; choose: (id: Acc
     }
   }
 
-  return <main className="studio">
-    <div className="studio-intro">
-      <button className="text-button" type="button" onClick={close}><ArrowLeft size={16} />К прототипу</button>
-      <h1>Сад в<br /><em>деталях.</em></h1>
-      <p>Рассмотрите стеклянный купол, цветок и побеги. Модель можно скачать в формате GLB.</p>
+  return <Device>
+    <div className="bank-scroll studio">
+      <div className="bank-header">
+        <button className="icon-button" type="button" onClick={close} aria-label="К прототипу"><ArrowLeft size={17} /></button>
+        <h1>3D-объект</h1>
+        <AccountSelector account={account} choose={choose} />
+      </div>
+      <div className="studio-object">
+        <Terrarium account={account.id} count={count} stage rotation={rotation} showGlass={glass} notifyWebGL={setWebGL} role="img" aria-label={account.garden} />
+      </div>
+      <div className="studio-controls">
+        <label className="range-field">Побеги <span>{count} / 7</span><input type="range" min="0" max="7" value={count} onChange={event => setCount(Number(event.target.value))} /></label>
+        <label className="range-field">Поворот <span>{rotation}°</span><input disabled={webgl === false} type="range" min="-180" max="180" value={rotation} onChange={event => setRotation(Number(event.target.value))} /></label>
+        <label className="toggle-field"><input disabled={webgl === false} type="checkbox" checked={glass} onChange={event => setGlass(event.target.checked)} /> Стеклянный купол</label>
+        {webgl === false && <p className="download-status">Поворот и переключение купола доступны с WebGL.</p>}
+        <button className="bank-action glass" type="button" onClick={exportModel}><Download size={16} />Скачать GLB</button>
+        {download && <p className="download-status" role="status">{download}</p>}
+      </div>
     </div>
-    <div className="studio-object" style={{ '--account-accent': account.accent } as CSSProperties}>
-      <Terrarium account={account.id} count={count} stage rotation={rotation} showGlass={glass} notifyWebGL={setWebGL} role="img" aria-label={account.garden} />
-    </div>
-    <aside className="studio-controls">
-      <h2>Настройки модели</h2>
-      <AccountSelector account={account} choose={choose} />
-      <label className="range-field">Побеги <span>{count} / 7</span><input type="range" min="0" max="7" value={count} onChange={event => setCount(Number(event.target.value))} /></label>
-      <label className="range-field">Поворот <span>{rotation}°</span><input disabled={webgl === false} type="range" min="-180" max="180" value={rotation} onChange={event => setRotation(Number(event.target.value))} /></label>
-      <label className="toggle-field"><input disabled={webgl === false} type="checkbox" checked={glass} onChange={event => setGlass(event.target.checked)} /> Стеклянный купол</label>
-      {webgl === false && <p className="download-status">Поворот и стеклянный купол доступны с WebGL. Экспорт модели работает в любом режиме.</p>}
-      <button className="bank-action primary" type="button" onClick={exportModel}><Download size={16} />Скачать GLB</button>
-      {download && <p className="download-status" role="status">{download}</p>}
-    </aside>
-  </main>
+  </Device>
 }
 
 function getView() { return new URLSearchParams(window.location.search).get('view') === 'studio' }
@@ -176,7 +200,6 @@ export function App() {
   const sequence = useRef(0)
   const processing = useRef(false)
   const account = accounts.find(item => item.id === selected)!
-  const currentScreen = screens.find(item => item.id === screen)!
 
   function navigate(next: Screen) {
     if (next !== 'home') processing.current = false
@@ -240,38 +263,6 @@ export function App() {
     return () => window.clearTimeout(timer)
   }, [receipt])
 
-  return <div className="presentation">
-    <header className="site-header">
-      <button className="brand-button" onClick={() => isStudio ? changeView(false) : navigate('home')} aria-label="Garden, главная"><Brand /></button>
-      <div className="header-guide"><span />КОНЦЕПЦИЯ НЕОБАНКА</div>
-      <button className="studio-link" type="button" onClick={() => changeView(!isStudio)}>{isStudio ? <ArrowLeft size={15} /> : <Layers3 size={15} />}{isStudio ? 'Прототип' : '3D-объект'}</button>
-    </header>
-
-    {isStudio ? <Studio account={account} choose={choose} close={() => changeView(false)} /> : <main className="showcase">
-      <div className="showcase-halo" aria-hidden="true"><i /><i /><i /></div>
-      <section className="showcase-intro" key={screen}>
-        <div className="section-kicker"><span>{currentScreen.number}</span><i />{currentScreen.title}</div>
-        <h1>{currentScreen.heading}<br /><em>{currentScreen.accent}</em></h1>
-        <p>{currentScreen.description}</p>
-      </section>
-
-      <div className="phone-stage">
-        <Phone account={account} choose={choose} data={ledger[selected]} screen={screen} navigate={navigate} confirm={confirm} receipt={receipt} sceneEvent={sceneEvent} clearReceipt={() => setReceipt(null)} />
-      </div>
-
-      <aside className="scenes">
-        <h2>ЭКРАНЫ ПРОТОТИПА</h2>
-        <nav aria-label="Экраны прототипа">
-          {screens.map(item => <button key={item.id} type="button" className="scene-button" aria-current={screen === item.id ? 'step' : undefined} onClick={() => navigate(item.id)}>
-            <span className="scene-number">{item.number}</span>
-            <span className="scene-title"><strong>{item.title}</strong><small>{item.hint}</small></span>
-            <ArrowUpRight size={16} strokeWidth={1.6} />
-          </button>)}
-        </nav>
-        <button className="reset-button" type="button" onClick={reset}><RotateCcw size={13} />Сбросить демо</button>
-      </aside>
-    </main>}
-
-    <footer className="site-footer"><span>Garden · Концепт интерфейса</span><span><i />Интерактивный прототип</span><button type="button" onClick={() => isStudio ? changeView(false) : changeView(true)}>{isStudio ? <ArrowLeft size={12} /> : <RotateCw size={12} />}{isStudio ? 'Вернуться к прототипу' : 'Посмотреть модель'}</button></footer>
-  </div>
+  if (isStudio) return <Studio account={account} choose={choose} close={() => changeView(false)} />
+  return <Phone account={account} choose={choose} data={ledger[selected]} screen={screen} navigate={navigate} confirm={confirm} receipt={receipt} sceneEvent={sceneEvent} clearReceipt={() => setReceipt(null)} reset={reset} openStudio={() => changeView(true)} />
 }

@@ -12,20 +12,21 @@ type TerrariumProps = ComponentPropsWithoutRef<'div'> & {
 
 function makeLighting(renderer: T.WebGLRenderer, scene: T.Scene) {
   const studio = new T.Scene()
-  studio.background = new T.Color('#252a22')
+  studio.background = new T.Color('#08090c')
   const softbox = (position: number[], size: number[], color: string, intensity: number) => {
     const light = new T.Mesh(new T.PlaneGeometry(...(size as [number, number])), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(intensity), side: T.DoubleSide }))
     light.position.set(...(position as [number, number, number]))
     light.lookAt(0, 0, 0)
     studio.add(light)
   }
-  softbox([-5, 4, 2], [2.8, 9], '#e9f3d7', 4.4)
-  softbox([4, 2, -4], [1.1, 8], '#fbd299', 5)
-  softbox([0, 6, 1], [4.2, 2.6], '#e4f5e0', 3.8)
-  softbox([.5, 2, 6], [9, 6], '#b9c0af', .47)
-  softbox([-3, 1, -5], [2.5, 4], '#8b9b91', 1.6)
+  softbox([-5, 4, 3], [2.9, 8.5], '#f7fdff', 3.45)
+  softbox([4, 2.8, -2], [1.1, 7.5], '#e3edff', 5.75)
+  softbox([1.8, 6, 1], [5, 1.15], '#ffffff', 5.3)
+  softbox([1, 1, 6], [4, 5], '#dbe4ee', .32)
+  softbox([-3, 3, -5], [.9, 6], '#c9d9e6', 3.4)
+  softbox([3, 1, 3], [.26, 5], '#f7fbff', 4.3)
   const generator = new T.PMREMGenerator(renderer)
-  const target = generator.fromScene(studio, .045, .05, 30, { size: 128 })
+  const target = generator.fromScene(studio, .013, .05, 30, { size: 128 })
   generator.dispose()
   studio.traverse(object => {
     if (object instanceof T.Mesh) {
@@ -34,15 +35,15 @@ function makeLighting(renderer: T.WebGLRenderer, scene: T.Scene) {
     }
   })
   scene.environment = target.texture
-  scene.environmentIntensity = .78
-  scene.add(new T.HemisphereLight('#e4eed0', '#5c5039', 1.02))
-  const key = new T.DirectionalLight('#fff1cc', 1.92)
+  scene.environmentIntensity = .88
+  scene.add(new T.HemisphereLight('#e8f2fc', '#242127', .45))
+  const key = new T.DirectionalLight('#f4f8ff', 1.24)
   key.position.set(-3, 5, 3)
   scene.add(key)
-  const rim = new T.DirectionalLight('#e9f0b2', 2.0)
+  const rim = new T.DirectionalLight('#d5e5ff', 1.35)
   rim.position.set(2.1, 4, -2)
   scene.add(rim)
-  const fill = new T.DirectionalLight('#aec6ae', .34)
+  const fill = new T.DirectionalLight('#e7eafa', .21)
   fill.position.set(1, 3, 5)
   scene.add(fill)
   return target
@@ -73,7 +74,7 @@ function makeDust(scene: T.Scene) {
       varying float lum;
       void main() {
         float fade = 1.0 - smoothstep(0.02, 0.49, distance(gl_PointCoord, vec2(.5)));
-        gl_FragColor = vec4(.89, .79, .55, fade * lum);
+        gl_FragColor = vec4(.81, .85, .90, fade * lum * .58);
       }`,
   })
   const points = new T.Points(geometry, material)
@@ -119,7 +120,7 @@ export function Terrarium({ account, count, focus = false, event, stage = false,
     }
     renderer.setClearColor(0x000000, 0)
     renderer.toneMapping = T.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.03
+    renderer.toneMappingExposure = .79
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7))
     renderer.domElement.setAttribute('aria-hidden', 'true')
     element.appendChild(renderer.domElement)
@@ -274,7 +275,6 @@ export function Terrarium({ account, count, focus = false, event, stage = false,
 
   return (
     <div {...props} className={['terrarium', className].filter(Boolean).join(' ')} data-renderer={rendererStatus} data-shoots={count} data-effect={event?.type || 'idle'}>
-      <div className="terrarium-glow" />
       <div ref={host} className="terrarium-canvas" />
       {rendererStatus !== 'ready' && <div
         key={account + (event?.sequence ?? 'idle')}

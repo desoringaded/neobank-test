@@ -1,9 +1,8 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/onest'
-import '@fontsource-variable/playfair-display'
-import '@fontsource-variable/playfair-display/wght-italic.css'
 import { App } from './App'
+import './device-frame.css'
 import './styles.css'
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)

@@ -3,9 +3,9 @@ export type Operation = Exclude<Screen, 'home'>
 export type CurrencyAmount = number
 
 export const accounts = [
-  { id: 'daily', name: 'Основной', digits: '2048', initial: 2485050, accent: '#d7ef9b', garden: 'Зелёный сад' },
-  { id: 'savings', name: 'Накопления', digits: '6180', initial: 4270000, accent: '#d1b9ff', garden: 'Лиловый сад' },
-  { id: 'reserve', name: 'Резерв', digits: '9031', initial: 895000, accent: '#f5c493', garden: 'Янтарный сад' },
+  { id: 'daily', name: 'Основной', digits: '2048', initial: 2485050, garden: 'Зелёный сад' },
+  { id: 'savings', name: 'Накопления', digits: '6180', initial: 4270000, garden: 'Лиловый сад' },
+  { id: 'reserve', name: 'Резерв', digits: '9031', initial: 895000, garden: 'Янтарный сад' },
 ] as const
 
 export type Account = (typeof accounts)[number]
@@ -42,9 +42,3 @@ export function shootCount(balance: CurrencyAmount) {
   if (balance <= 0) return 0
   return Math.min(7, Math.ceil(balance / 600000))
 }
-
-export const screens = [
-  { id: 'home', number: '01', title: 'Главная', hint: 'Баланс и сад', heading: 'Деньги', accent: 'растут.', description: 'У каждого счёта свой сад. Баланс, быстрые действия и последние операции видны сразу, а состояние растения меняется вместе со счётом.' },
-  { id: 'deposit', number: '02', title: 'Пополнение', hint: 'Новый росток', heading: 'Дайте саду', accent: 'вырасти.', description: 'Пополните выбранный счёт. Камера приблизится к стеблю, и вы увидите, как баланс даёт жизнь новым побегам.' },
-  { id: 'transfer', number: '03', title: 'Перевод', hint: 'Падение лепестка', heading: 'Делитесь', accent: 'легко.', description: 'Выберите получателя и сумму. После перевода баланс обновится, а лепесток плавно опустится в саду.' },
-] as const
