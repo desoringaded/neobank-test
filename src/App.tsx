@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, BatteryFull, Check, ChevronDown, ChevronRight, Coffee, Download, Layers3, Leaf, Plus, RotateCcw, Signal, Wifi, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Coffee, Download, Layers3, Plus, RotateCcw, X } from 'lucide-react'
 import { accounts, formatCompact, formatMoney, initialLedger, parseAmount, recipients, shootCount, type Account, type AccountId, type Entry, type Ledger, type Operation, type Screen } from './bank'
 import { Terrarium, type SceneEvent } from './Terrarium'
 
@@ -10,10 +10,6 @@ const operationInfo = {
 
 type Receipt = { id: number; type: Operation; amount: number; growth: number }
 type Commit = { type: Operation; amount: number; recipient: (typeof recipients)[number] }
-
-function Brand() {
-  return <span className="brand"><span className="brand-mark" aria-hidden="true"><Leaf size={14} strokeWidth={1.8} /></span>Garden</span>
-}
 
 function AccountSelector({ account, choose }: { account: Account; choose: (id: AccountId) => void }) {
   return <label className="account-selector">
@@ -27,14 +23,17 @@ function AccountSelector({ account, choose }: { account: Account; choose: (id: A
 
 function Device({ children, operation = false }: { children: ReactNode; operation?: boolean }) {
   return <main className="device-stage">
-    <div className="phone-frame frame-black" aria-label="Интерактивный макет iPhone">
-      <div aria-hidden="true" className="phone-btn phone-btn-action" />
-      <div aria-hidden="true" className="phone-btn phone-btn-volup" />
-      <div aria-hidden="true" className="phone-btn phone-btn-voldown" />
-      <div aria-hidden="true" className="phone-btn phone-btn-power" />
-      <div aria-hidden="true" className="phone-notch" />
+    <div className="phone-frame" aria-label="Интерактивный макет iPhone">
+      <img className="phone-shell" src={`${import.meta.env.BASE_URL}iphone-15-pro.webp`} alt="" aria-hidden="true" width="332" height="680" />
       <div className={operation ? 'phone-viewport phone-display phone-display-operation' : 'phone-viewport phone-display'}>
-        <div className="status-bar-info" aria-hidden="true"><div>9:41</div><div><Signal size={13} /><Wifi size={13} /><BatteryFull size={18} /></div></div>
+        <div className="status-bar-info" aria-hidden="true">
+          <time>9:41</time>
+          <div className="status-glyphs">
+            <span className="status-signal"><i /><i /><i /><i /></span>
+            <span className="status-wifi"><i /></span>
+            <span className="status-battery"><i /></span>
+          </div>
+        </div>
         {children}
       </div>
     </div>
@@ -118,16 +117,9 @@ function Phone({ account, choose, data, screen, navigate, confirm, receipt, scen
   return <Device operation={!isHome}>
     <div className="bank-scroll">
       <div className="bank-home" inert={!isHome}>
-        <div className="bank-header">
-          <Brand />
-          <div className="header-actions">
-            <button className="icon-button" type="button" aria-label="Сбросить демо" title="Сбросить демо" onClick={reset}><RotateCcw size={16} /></button>
-            <button className="icon-button" type="button" aria-label="3D-объект" title="3D-объект" onClick={openStudio}><Layers3 size={16} /></button>
-          </div>
-        </div>
         <div className="balance glass" ref={homeHeading} tabIndex={-1}>
-          <div className="balance-header"><span>Баланс</span><AccountSelector account={account} choose={choose} /></div>
           <strong className={numberSize >= 7 ? 'balance-value balance-value-compact' : 'balance-value'} aria-label={'Баланс ' + formatMoney(data.balance)}>{rubles}<small>,{fraction}</small></strong>
+          <AccountSelector account={account} choose={choose} />
         </div>
       </div>
       <div className="bank-scene">
@@ -140,7 +132,14 @@ function Phone({ account, choose, data, screen, navigate, confirm, receipt, scen
           <ActionButton operation="transfer" onClick={() => navigate('transfer')} />
         </div>
         <section className="activity" aria-label="Последние операции">
-          <div className="activity-head"><h2>История</h2>{data.activity.length > 1 && <button onClick={() => setShowAll(value => !value)} aria-expanded={showAll} aria-label={showAll ? 'Свернуть историю' : 'Показать все операции'}>{showAll ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>}</div>
+          <div className="activity-head">
+            <h2>История</h2>
+            <div className="activity-actions">
+              <button type="button" aria-label="Сбросить демо" title="Сбросить демо" onClick={reset}><RotateCcw size={14} /></button>
+              <button type="button" aria-label="3D-объект" title="3D-объект" onClick={openStudio}><Layers3 size={15} /></button>
+              {data.activity.length > 1 && <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} aria-label={showAll ? 'Свернуть историю' : 'Показать все операции'}>{showAll ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>}
+            </div>
+          </div>
           <ul>{data.activity.slice(0, showAll ? undefined : 1).map(item => <ActivityRow key={item.id} item={item} />)}</ul>
         </section>
       </div>

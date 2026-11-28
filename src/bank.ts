@@ -3,9 +3,9 @@ export type Operation = Exclude<Screen, 'home'>
 export type CurrencyAmount = number
 
 export const accounts = [
-  { id: 'daily', name: 'Основной', digits: '2048', initial: 2485050, garden: 'Зелёный сад' },
+  { id: 'daily', name: 'Основной', digits: '2048', initial: 2485050, garden: 'Синий сад' },
   { id: 'savings', name: 'Накопления', digits: '6180', initial: 4270000, garden: 'Лиловый сад' },
-  { id: 'reserve', name: 'Резерв', digits: '9031', initial: 895000, garden: 'Янтарный сад' },
+  { id: 'reserve', name: 'Резерв', digits: '9031', initial: 895000, garden: 'Коралловый сад' },
 ] as const
 
 export type Account = (typeof accounts)[number]

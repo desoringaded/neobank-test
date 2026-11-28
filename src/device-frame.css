@@ -1,200 +1,105 @@
-/*
-Liquidframe iPhone 16 Pro chassis, frame-only extract.
-https://github.com/CVERInc/liquidframe/tree/e0353c1
-
-MIT License
-
-Copyright (c) 2026 liquidframe contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-*/
-
-/* Phone Frame — iPhone 16 Pro corner geometry. Apple uses a continuous-
-   curvature squircle; we reproduce it with CSS `corner-shape: squircle`
-   (the real superellipse(2), not a circular arc), sized by border-radius.
-   Browsers without corner-shape gracefully fall back to the rounded arc.
-   Values are tuned for the standard 6.3" Pro class around 375px width. */
 .phone-frame {
-  /* Continuous-curvature corner shape, shared by the frame + inner screen
-     layers below (custom property inherits; corner-shape itself does not). */
-  --lf-corner: squircle;
-
-  /* Simulated safe areas — calibrated to iPhone 16 Pro Dynamic Island.
-     Chrome-mode classes below override --sim-safe-bottom / --sim-safe-top. */
-  --sim-safe-top: 50px;
-  --sim-safe-bottom: 34px;
-
-  /* Titanium frame color variables (defaults to Natural Titanium) */
-  --titanium-outer: #a69f96;
-  --titanium-inner: #8c857c;
-  --titanium-highlight: rgba(255, 255, 255, 0.25);
-  --titanium-btn-shadow: rgba(0, 0, 0, 0.45);
-
-  width: 375px;
-  height: 812px;
-  background: #000;
-  /* iPhone 16 Pro ultra-thin bezel — real device single-side bezel ≈ 2.0% of width */
-  border: 5.5px solid #000000;
-  border-radius: 52px; /* outer frame radius (sizes the squircle) */
-  corner-shape: var(--lf-corner);
   position: relative;
-  display: flex;
-  flex-direction: column;
-
-  /* Titanium chassis — slim 1.5px metal band matching real device proportions */
-  box-shadow:
-    0 25px 50px -12px rgba(0, 0, 0, 0.75),            /* Ambient drop shadow */
-    0 0 0 1px var(--titanium-outer),                   /* Titanium outer chamfer */
-    0 0 0 1.5px var(--titanium-inner),                 /* Titanium chassis edge */
-    0 0 0 2px rgba(0, 0, 0, 0.3),                      /* Antenna line / gasket seam */
-    inset 0 0 0 1px var(--titanium-highlight),          /* Inner metal chamfer highlight */
-    inset 0 0 6px rgba(0, 0, 0, 0.85);                 /* Bezel-to-screen deep shading */
-
-  transition: box-shadow 0.3s ease;
+  isolation: isolate;
+  container-type: inline-size;
+  width: min(402px, 100%, max(310px, calc((100svh - 42px) * .488235)));
+  aspect-ratio: 332 / 680;
+  --status-bar-height: clamp(35px, 11.4cqw, 46px);
 }
-
-/* Titanium Finishes */
-.phone-frame.frame-black {
-  --titanium-outer: #3c3d3a;
-  --titanium-inner: #252624;
-  --titanium-highlight: rgba(255, 255, 255, 0.12);
-}
-
-/* Phone Buttons — Protruding side buttons.
-   Position math: for position:absolute children of .phone-frame,
-   left: 0 is the PADDING edge (inside the border). The border is 5.5px
-   and the titanium box-shadow extends another ~2px. To place buttons
-   OUTSIDE the outer titanium edge, we need left: -(border + shadow + width). */
-.phone-btn {
+.phone-shell {
+  pointer-events: none;
   position: absolute;
-  background: var(--titanium-outer);
-  z-index: 10;
-  box-shadow:
-    -1px 0 2px rgba(0, 0, 0, 0.4),
-    inset 1px 0 1px var(--titanium-highlight);
-  transition: background 0.3s ease, box-shadow 0.3s ease;
-}
-
-/* Left side buttons — protrude from the left titanium edge */
-.phone-btn-action,
-.phone-btn-volup,
-.phone-btn-voldown {
-  left: -12.5px; /* -(5.5 border + 2 shadow + 2 gap + 3 width) */
-  width: 3px;
-  border-radius: 3px 0 0 3px;
-}
-
-.phone-btn-action { top: 130px; height: 32px; }
-.phone-btn-volup  { top: 180px; height: 62px; }
-.phone-btn-voldown { top: 252px; height: 62px; }
-
-/* Right side button — protrudes from the right titanium edge */
-.phone-btn-power {
-  right: -12.5px; /* -(5.5 border + 2 shadow + 2 gap + 3 width) */
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  box-shadow:
-    1px 0 2px rgba(0, 0, 0, 0.4),
-    inset -1px 0 1px var(--titanium-highlight);
-  top: 176px;
-  height: 80px;
-}
-
-/* Phone Viewport Inner Wrapper — clips everything inside the phone screen
-   and hosts the fixed chrome/overlays. Inner radius = outer 52px − border 5.5px = 46.5px */
-.phone-viewport {
-  position: relative;
+  z-index: 3;
+  inset: 0;
   width: 100%;
   height: 100%;
-  flex: 1;
+  filter: grayscale(100%) brightness(1.27) drop-shadow(0 14px 18px #0009);
+}
+.phone-viewport {
+  position: absolute;
+  inset: 3.05% 6.6% 3.9% 6.75%;
+  border-radius: 15% / 7%;
   overflow: hidden;
-  border-radius: 46.5px;
-  corner-shape: var(--lf-corner);
-  /* Backdrop shown in the rubber-band/overscroll exposed area. */
-  background-color: var(--screen-bg, #ffffff);
-  transition: background-color 400ms ease;
+  background: #030304;
 }
-
-/* Phone Notch Simulator (Dynamic Island) — 110pt × 30pt mapped to 375px width ≈ 102px × 28px */
-.phone-notch {
-  position: absolute;
-  top: 11px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 102px;
-  height: 28px;
-  background: #000;
-  border-radius: 9999px;
-  z-index: 9999;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  box-shadow: inset 0 0 3px rgba(255, 255, 255, 0.2);
-}
-
-.phone-notch::before {
+.phone-viewport::after {
   content: '';
+  pointer-events: none;
   position: absolute;
-  left: 16px;
-  width: 9px;
-  height: 9px;
-  background: #0f1015;
-  border-radius: 50%;
-  opacity: 0.75;
-  box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.35);
+  z-index: 4;
+  inset-inline-start: 34%;
+  width: 32%;
+  height: 3px;
+  bottom: 4px;
+  border-radius: 9px;
+  background: #eaeaf0b8;
 }
-
-.phone-notch::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  width: 10px;
-  height: 10px;
-  background: radial-gradient(circle, #0a2540 10%, #000 80%);
-  border-radius: 50%;
-  opacity: 0.55;
-}
-
-/* Status Bar Info — height 50px with flex centering places contents at
-   the Dynamic Island vertical center: top 11px + height 28px / 2 = 25px. */
 .status-bar-info {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 50px;
-  padding: 0 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--status-fg, #fff);
-  z-index: 1000;
+  z-index: 2;
   pointer-events: none;
-  background-color: var(--chrome-top, transparent);
-  transition: background-color 400ms ease, color 250ms ease;
-  box-sizing: border-box;
-}
-.status-bar-info > div {
-  height: 100%;
-  align-items: center !important;
-  line-height: 1;
+  inset: 0 0 auto;
+  height: var(--status-bar-height);
+  padding-inline: 20px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fbfbfd;
+  font: 650 clamp(11px, 3.7cqw, 15px)/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
 }
+.status-glyphs { display: flex; align-items: center; gap: clamp(3px, 1.1cqw, 5px); padding-right: 2px; }
+.status-signal { display: flex; align-items: end; gap: 1.6px; height: 11px; }
+.status-signal i { display: block; width: 2.8px; height: 3.8px; border-radius: 1px; background: currentColor; }
+.status-signal i:nth-child(2) { height: 5.7px; }
+.status-signal i:nth-child(3) { height: 8.3px; }
+.status-signal i:nth-child(4) { height: 11px; }
+.status-wifi {
+  width: 15px;
+  height: 12px;
+  margin-top: 1px;
+  position: relative;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 53% 100%, 47% 100%);
+}
+.status-wifi::before, .status-wifi::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  border: 1.75px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+}
+.status-wifi::before { top: 0; width: 20px; height: 20px; }
+.status-wifi::after { top: 3.55px; width: 14px; height: 14px; }
+.status-wifi i {
+  position: absolute;
+  left: 50%;
+  top: 7.5px;
+  translate: -50% 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-battery {
+  position: relative;
+  display: block;
+  width: clamp(18px, 5.9cqw, 23px);
+  height: 10.5px;
+  border: 1px solid #fff8;
+  border-radius: 3.2px;
+}
+.status-battery::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(100% + 1.6px);
+  top: 2.5px;
+  width: 1.5px;
+  height: 3.5px;
+  border-radius: 0 50% 50% 0;
+  background: #ffffff82;
+}
+.status-battery i { position: absolute; inset: 1.15px; border-radius: 1.7px; background: currentColor; }

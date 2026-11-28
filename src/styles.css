@@ -25,18 +25,10 @@ h1, h2, p { margin: 0; }
   justify-items: center;
   align-items: center;
 }
-.device-stage .phone-frame {
-  width: min(393px, 100%);
-  height: clamp(664px, calc(100svh - 50px), 824px);
-  --screen-bg: #030304;
-  --titanium-outer: #606066;
-  --titanium-inner: #313137;
-  --titanium-highlight: #ffffff2a;
-}
 .phone-display {
   display: flex;
   flex-direction: column;
-  padding-top: 52px;
+  padding-top: calc(var(--status-bar-height) + 6px);
   isolation: isolate;
 }
 .phone-display::before {
@@ -48,8 +40,6 @@ h1, h2, p { margin: 0; }
   background: radial-gradient(circle, #b9b9c119 .65px, transparent .95px) center 0 / 8px 8px;
   mask-image: linear-gradient(#0009 0%, #000 18%, transparent 42%, transparent 60%, #0008 92%, transparent);
 }
-.status-bar-info { padding-inline: 27px; }
-.status-bar-info > div:last-child { gap: 4px; }
 
 .bank-scroll {
   flex: 1;
@@ -71,8 +61,7 @@ h1, h2, p { margin: 0; }
   gap: 8px;
   margin-bottom: 13px;
 }
-.brand { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 650; letter-spacing: -.055em; }
-.brand-mark, .icon-button {
+.icon-button {
   display: grid;
   place-items: center;
   width: 39px;
@@ -82,8 +71,6 @@ h1, h2, p { margin: 0; }
   border: 1px solid #ffffff15;
   background: linear-gradient(150deg, #1a1a1d, #101012);
 }
-.brand-mark svg { width: 17px; height: 17px; transform: rotate(-10deg); }
-.header-actions { display: flex; gap: 6px; }
 .icon-button { transition: background .21s, border-color .21s; }
 .icon-button:hover { background: #29292e; border-color: #ffffff30; }
 
@@ -115,15 +102,15 @@ h1, h2, p { margin: 0; }
 }
 .balance {
   position: relative;
-  border-radius: 28px;
-  min-height: 119px;
-  padding: 13px 16px 16px;
-  display: grid;
-  gap: 9px;
-  align-content: center;
+  border-radius: 22px;
+  min-height: 65px;
+  padding: 9px 12px 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
 }
 .balance:focus { outline: none; }
-.balance-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #e9e9ec; font-size: 13px; }
 .account-selector {
   isolation: isolate;
   position: relative;
@@ -149,7 +136,7 @@ h1, h2, p { margin: 0; }
 .account-selector option { color: #f7f7f8; background: #171719; }
 .balance-value {
   color: #f5f5f7;
-  font-size: clamp(33px, 12vw, 53px);
+  font-size: clamp(24px, 8.9vw, 36px);
   font-weight: 625;
   letter-spacing: -.08em;
   line-height: .98;
@@ -157,7 +144,7 @@ h1, h2, p { margin: 0; }
   font-variant-numeric: tabular-nums;
 }
 .balance-value small { font-size: .53em; letter-spacing: -.04em; }
-.balance-value-compact { font-size: clamp(23px, 8.8vw, 36px); }
+.balance-value-compact { font-size: clamp(19px, 6.25vw, 28px); }
 
 .bank-scene, .studio-object {
   flex: 1;
@@ -165,7 +152,7 @@ h1, h2, p { margin: 0; }
   position: relative;
   isolation: isolate;
 }
-.bank-scene { margin: 3px -10px 7px; }
+.bank-scene { margin: 1px -12px 7px; }
 .terrarium {
   position: absolute;
   inset: 0;
@@ -178,8 +165,8 @@ h1, h2, p { margin: 0; }
 [data-renderer="fallback"] .terrarium-canvas { visibility: hidden; }
 .terrarium-poster {
   position: absolute;
-  width: min(100%, 87.62cqh);
-  height: min(100%, 114.13cqw);
+  width: min(100%, 77.78cqh);
+  height: min(100%, 128.57cqw);
   left: 50%;
   top: 50%;
   translate: -50% -50%;
@@ -204,8 +191,8 @@ h1, h2, p { margin: 0; }
   width: 13px;
   height: 18px;
   border-radius: 80% 27% 80% 40%;
-  background: linear-gradient(125deg, #f5faff, #9299a5 42%, #272a33 68%, #d3d6e2);
-  box-shadow: inset 1px 0 #f1f5ff91;
+  background: linear-gradient(125deg, #d5dfff, #8495d9 42%, #353c82 76%, #9aadea);
+  box-shadow: inset 1px 0 #d2ddff91;
   pointer-events: none;
   animation: poster-fall 1.88s ease-in both;
 }
@@ -238,6 +225,7 @@ h1, h2, p { margin: 0; }
 .activity { margin-top: 15px; padding: 12px 11px 10px; background: #121214; border: 1px solid #ffffff12; border-radius: 23px; }
 .activity-head { display: flex; align-items: center; justify-content: space-between; padding-inline: 3px; }
 .activity-head h2 { font-size: 14px; font-weight: 580; }
+.activity-actions { display: flex; align-items: center; gap: 3px; }
 .activity-head button { width: 28px; height: 28px; display: grid; place-items: center; color: #a6a6ae; border-radius: 50%; }
 .activity-head button:hover { color: white; background: #fff1; }
 .activity ul { list-style: none; padding: 0; margin: 5px 0 0; display: grid; gap: 5px; }
@@ -340,15 +328,16 @@ h1, h2, p { margin: 0; }
 
 @media (max-width: 460px) {
   .device-stage { padding-block: 9px; }
-  .device-stage .phone-frame { height: clamp(644px, calc(100svh - 18px), 824px); }
 }
 @media (max-width: 350px) {
   .device-stage { padding-inline: 13px; }
   .bank-scroll { padding-inline: 11px; }
-  .balance { padding-inline: 12px; }
+  .balance { padding-inline: 10px; }
+  .balance .account-selector { padding-inline: 7px; }
   .bank-actions { gap: 5px; }
   .bank-action { font-size: 11px; }
-  .status-bar-info { padding-inline: 21px; }
+  .bank-scene { min-height: 190px; }
+  .status-bar-info { padding-inline: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

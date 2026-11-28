@@ -2,9 +2,9 @@ import * as T from 'three'
 
 type Palette = [leaf: string, light: string, petal: string, petalLight: string, heart: string]
 export const palettes: Record<string, Palette> = {
-  daily: ['#414b43', '#c1d4c5', '#84918c', '#cbd8d5', '#a2b1a8'],
-  savings: ['#403a53', '#b4a7d2', '#695882', '#e5d5fa', '#b8a4cf'],
-  reserve: ['#504135', '#c7ac8f', '#84654f', '#f7ddbf', '#c8aa8c'],
+  daily: ['#263a31', '#68815d', '#1c2558', '#b4c3fb', '#28325f'],
+  savings: ['#323846', '#7b80a3', '#4a245c', '#e1b8f3', '#49214e'],
+  reserve: ['#47392c', '#998259', '#802d36', '#ffc0a9', '#672b38'],
 }
 
 export function randomGenerator(seed: number) {
@@ -44,73 +44,150 @@ function ellipse(parent: T.Object3D, center: T.Vector3, scale: T.Vector3, mat: T
   return part
 }
 
-function colorMix(isPetal: boolean, u: number, w: number) {
-  const gradient = isPetal ? .39 + u * .38 : .19 + u * .41
-  return T.MathUtils.clamp(gradient + Math.abs(w) * .12 + .025 * Math.cos(w * 13 + u * 2), 0, 1)
+type ColoredSurface = {
+  geometry: T.BufferGeometry
+  weights: Float32Array
+  bloom: boolean
 }
 
-function blade(parent: T.Object3D, origin: T.Vector3, direction: T.Vector3, normal: T.Vector3, length: number, width: number, isPetal: boolean, tint: T.Color, tip: T.Color, mat: T.Material) {
+function coloredMesh(parent: T.Object3D, coords: number[], weights: number[], indices: number[], mat: T.Material) {
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+  geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(coords.length), 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  mesh(parent, geometry, mat)
+  return { geometry, weights: new Float32Array(weights) }
+}
+
+function gridIndices(row: number, column: number, rows: number, columns: number, indices: number[]) {
+  if (row === rows || column === columns) return
+  const index = row * (columns + 1) + column
+  const below = index + columns + 1
+  indices.push(index, index + 1, below, index + 1, below + 1, below)
+}
+
+function leafBlade(parent: T.Object3D, origin: T.Vector3, direction: T.Vector3, normal: T.Vector3, length: number, width: number, mat: T.Material): ColoredSurface {
   direction.normalize()
   const across = new T.Vector3().crossVectors(direction, normal).normalize()
   normal.crossVectors(across, direction).normalize()
-  const coords: number[] = [], colors: number[] = [], indices: number[] = []
-  const rows = 32, columns = 26
+  const coords: number[] = [], weights: number[] = [], indices: number[] = []
+  const rows = 22, columns = 16
   const point = (u: number, w: number) => {
-    const edge = Math.abs(w)
     const rise = Math.sin(Math.PI * u)
-    const petalEnvelope = rise ** .49 * (.41 + .98 * u) * (1 - .18 * u)
-    const leafEnvelope = rise ** .83 * (1.10 - .25 * u)
-    const envelope = isPetal ? petalEnvelope : leafEnvelope
-    const curl = isPetal ? .32 * u ** 2 - .14 * rise : -.32 * u * u
-    const shoulder = (isPetal ? .26 : .10) * w * w * rise
-    const ripples = (isPetal ? .018 : .006) * Math.cos(w * 9.6 + u * 3.2) * rise * (1 - edge * .32)
-    const scallops = .05 * Math.sin(u * 21 + w * 3 + origin.x * 10) * edge * edge
-    const skew = isPetal ? .11 * rise * u * direction.x : .045 * rise * u
+    const envelope = rise ** .83 * (1.10 - .25 * u)
+    const curl = -.32 * u * u + .10 * w * w * rise
+    const ripples = .006 * Math.cos(w * 9.6 + u * 3.2) * rise
     return origin.clone()
-      .addScaledVector(direction, u * length - (isPetal ? .073 * w * w * u ** 4 : 0))
-      .addScaledVector(across, (w * envelope * (1 + scallops) + skew) * width)
-      .addScaledVector(normal, (curl + shoulder + ripples + .024 * w * u) * length)
+      .addScaledVector(direction, u * length)
+      .addScaledVector(across, (w * envelope + .045 * rise * u) * width)
+      .addScaledVector(normal, (curl + ripples + .024 * w * u) * length)
   }
 
-  for (let i = 0; i <= rows; i++) {
-    const u = .002 + .996 * i / rows
-    for (let j = 0; j <= columns; j++) {
-      const w = j / columns * 2 - 1
-      const color = tint.clone().lerp(tip, colorMix(isPetal, u, w))
+  for (let row = 0; row <= rows; row++) {
+    const u = .002 + .996 * row / rows
+    for (let column = 0; column <= columns; column++) {
+      const w = column / columns * 2 - 1
       coords.push(...point(u, w).toArray())
-      colors.push(color.r, color.g, color.b)
-      if (i < rows && j < columns) {
-        const a = i * (columns + 1) + j
-        indices.push(a, a + 1, a + columns + 1, a + 1, a + columns + 2, a + columns + 1)
-      }
+      weights.push(.2 + .41 * u + .12 * Math.abs(w) + .025 * Math.cos(w * 13 + u * 2))
+      gridIndices(row, column, rows, columns, indices)
     }
   }
-
-  const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  const surface = mesh(parent, geometry, mat)
-
-  if (!isPetal && length > .46) {
-    const vein = material('#7e8b87', { roughness: .34, metalness: .8 })
-    const raised = (p: T.Vector3) => p.addScaledVector(normal, .009)
-    tube(parent, [.04, .27, .52, .76, .94].map(u => raised(point(u, 0))), .0032, vein)
+  if (length > .46) {
+    const vein = material('#65755a', { roughness: .5, metalness: .10 })
+    const raised = (u: number, w: number) => point(u, w).addScaledVector(normal, .006)
+    tube(parent, [.04, .27, .52, .76, .94].map(u => raised(u, 0)), .003, vein)
     for (let line = 0; line < 5; line++) {
-      const u = .19 + line * .104
-      for (const sign of [-1, 1]) {
-        tube(parent, [raised(point(u, 0)), raised(point(u + .055, .36 * sign)), raised(point(u + .127, .83 * sign))], .0018, vein)
+      const u = .2 + line * .103
+      for (const side of [-1, 1]) {
+        tube(parent, [raised(u, 0), raised(u + .053, .36 * side), raised(u + .126, .83 * side)], .0015, vein)
       }
     }
   }
-  return surface
+  return { ...coloredMesh(parent, coords, weights, indices, mat), bloom: false }
+}
+
+const petalLayers = [
+  { count: 13, radius: 1.47, width: .35, lift: .27, bend: 1.35 },
+  { count: 12, radius: 1.25, width: .36, lift: .48, bend: 1.49 },
+  { count: 11, radius: 1.03, width: .33, lift: .67, bend: 1.58 },
+  { count: 10, radius: .81, width: .29, lift: .83, bend: 1.69 },
+  { count: 9, radius: .60, width: .27, lift: .96, bend: 1.88 },
+  { count: 7, radius: .41, width: .23, lift: 1.11, bend: 2.36 },
+  { count: 6, radius: .25, width: .17, lift: 1.15, bend: 3.00 },
+] as const
+
+function petalNormalMap() {
+  const side = 96
+  const pixels = new Uint8Array(side * side * 4)
+  const surface = (x: number, y: number) =>
+    Math.sin(x * 57 + Math.sin(y * 7.9 + x * 3.5) * 1.44) * .37 +
+    Math.sin(x * 114 + y * 20) * .18 +
+    Math.cos(x * 91 - y * 118) * .06
+  const normal = new T.Vector3()
+  for (let row = 0; row < side; row++) {
+    for (let column = 0; column < side; column++) {
+      const x = column / side, y = row / side
+      const step = 1 / side
+      const dx = surface(x + step, y) - surface(x - step, y)
+      const dy = surface(x, y + step) - surface(x, y - step)
+      normal.set(-dx * .95, -dy * .72, 1).normalize()
+      const offset = (row * side + column) * 4
+      pixels.set([normal.x * 127 + 128, normal.y * 127 + 128, normal.z * 127 + 128, 255], offset)
+    }
+  }
+  const texture = new T.DataTexture(pixels, side, side, T.RGBAFormat)
+  texture.name = 'Petal fibres'
+  texture.magFilter = T.LinearFilter
+  texture.minFilter = T.LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  texture.needsUpdate = true
+  return texture
+}
+
+function bloomPetal(parent: T.Object3D, radial: T.Vector3, tangent: T.Vector3, axis: T.Vector3, layer: typeof petalLayers[number], phase: number, variation: number, mat: T.Material): ColoredSurface {
+  const coords: number[] = [], weights: number[] = [], indices: number[] = [], uv: number[] = []
+  const rows = 30, columns = 24
+  const radius = layer.radius * (.88 + .22 * variation)
+  const width = layer.width * (.87 + .25 * variation)
+  const baseDepth = -.28
+  for (let row = 0; row <= rows; row++) {
+    const u = .003 + .994 * row / rows
+    const rise = Math.sin(Math.PI * u)
+    const envelope = rise ** .92 * (.73 + .71 * u)
+    const midrib = Math.sin(u * Math.PI * .90)
+    for (let column = 0; column <= columns; column++) {
+      const w = column / columns * 2 - 1
+      const edge = Math.abs(w)
+      const fold = Math.sin(w * 7.6 + u * 1.8 + phase)
+      const veins = Math.sin(w * 19 - u * 1.55 + Math.sin(w * 3 + phase) * 1.1)
+      const breadth = width * (w * envelope + .235 * u ** 2 * Math.sin(phase))
+      const curl = (.56 * edge * edge - .16) * width * midrib
+      const texture = (.007 * veins + .016 * fold + .032 * w * Math.sin(phase)) * midrib
+      const tipTurn = .13 * Math.sin(phase) * u ** 3 * radius
+      const depth = baseDepth + layer.lift * u ** .92 + curl + texture + tipTurn
+      const reach = .025 + (radius - .025) * Math.sin(u ** 1.29 * layer.bend)
+      const bevel = edge * edge * width * .072 * midrib
+      const vertex = radial.clone().multiplyScalar(reach - bevel)
+        .addScaledVector(tangent, breadth)
+        .addScaledVector(axis, depth)
+      coords.push(vertex.x, vertex.y, vertex.z)
+      uv.push(column / columns, u)
+      const contrast = .026 * veins + .024 * fold
+      weights.push(T.MathUtils.clamp(.12 + .52 * u + .23 * edge * rise + contrast * midrib + .075 * Math.sin(phase), .04, .93))
+      gridIndices(row, column, rows, columns, indices)
+    }
+  }
+  const surface = coloredMesh(parent, coords, weights, indices, mat)
+  surface.geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  return { ...surface, bloom: true }
 }
 
 function buildHabitat(root: T.Group, rng: () => number) {
   const base = new T.Group()
   base.name = 'Organic substrate'
   root.add(base)
+  base.scale.set(1.19, 1, 1.19)
   const soilMat = material('#272321', { roughness: .96, metalness: 0 })
   lathe(base, [[0,.06],[1.255,.06],[1.27,.083],[1.272,.125],[1.24,.164],[1.12,.177],[.88,.202],[.56,.226],[.24,.242],[0,.247]], soilMat)
 
@@ -139,16 +216,20 @@ function buildGlass(root: T.Group) {
   const group = new T.Group()
   group.name = 'Blown glass cloche'
   root.add(group)
-  const profile = [[0,.038],[1.23,.038],[1.29,.052],[1.324,.096],[1.333,.17],[1.33,.64],[1.33,2.72]]
+  const domeRadius = 1.33
+  const shoulder = 3.02
+  const domeHeight = 1.29
+  group.scale.set(1.19, 1, 1.19)
+  const profile = [[0,.038],[1.23,.038],[1.29,.052],[1.324,.096],[1.333,.17],[domeRadius,.64],[domeRadius,shoulder]]
   for (let i = 1; i <= 30; i++) {
     const a = i / 30 * Math.PI / 2
-    profile.push([1.33 * Math.cos(a), 2.72 + 1.25 * Math.sin(a)])
+    profile.push([domeRadius * Math.cos(a), shoulder + domeHeight * Math.sin(a)])
   }
   const glass = material('#e1e8ed', { roughness: .135, metalness: .16, transparent: true, opacity: .24, depthWrite: false, side: T.FrontSide, envMapIntensity: 1.23, iridescence: .08, clearcoat: .88, clearcoatRoughness: .12 })
   glass.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       float grazing = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.9);
-      float glassEdge = 0.004 + 0.27 * grazing;
+      float glassEdge = 0.004 + 0.19 * grazing;
       diffuseColor.a *= glassEdge / 0.25;
       outgoingLight = mix(outgoingLight, vec3(0.42, 0.46, 0.50), grazing * 0.16);
       #include <opaque_fragment>
@@ -159,7 +240,7 @@ function buildGlass(root: T.Group) {
   shell.renderOrder = 4
   const rim = material('#bdc6cd', { metalness: .44, roughness: .18, transparent: true, opacity: .43, depthWrite: false, envMapIntensity: 1.15 })
   lathe(group, [[1.285,.06],[1.31,.064],[1.333,.084],[1.33,.105],[1.308,.116]], rim).renderOrder = 5
-  lathe(group, [[.018,3.949],[.068,3.956],[.085,3.984],[.074,4.028],[.054,4.051],[0,4.058]], rim).renderOrder = 5
+  lathe(group, [[.018,4.296],[.068,4.307],[.085,4.330],[.074,4.368],[.054,4.387],[0,4.395]], rim).renderOrder = 5
 
   const streakMaterial = new T.MeshBasicMaterial({ color: '#f5f9ff', transparent: true, opacity: .33, depthWrite: false })
   const streak = (angle: number, low: number, high: number, width: number, mat: T.MeshBasicMaterial) => {
@@ -168,7 +249,7 @@ function buildGlass(root: T.Group) {
     for (let i = 0; i <= count; i++) {
       const u = i / count
       const h = T.MathUtils.lerp(low, high, u)
-      const radius = 1.337 * Math.sqrt(1 - (Math.max(0, h - 2.72) / 1.256) ** 2)
+      const radius = (domeRadius + .008) * Math.sqrt(1 - (Math.max(0, h - shoulder) / (domeHeight + .008)) ** 2)
       const feather = Math.max(.01, Math.sin(Math.PI * u) ** .57)
       for (let j = 0; j < 2; j++) {
         const a = angle + (j - .5) * width * feather + .038 * u ** 3
@@ -196,11 +277,11 @@ function buildGlass(root: T.Group) {
     geo.setIndex(idx)
     mesh(group, geo, mat).renderOrder = 6
   }
-  streak(-1.01, .62, 3.78, .055, streakMaterial)
+  streak(-1.06, .62, 4.1, .056, streakMaterial)
   const fill = streakMaterial.clone()
   fill.color.set('#c4d5eb')
   fill.opacity = .18
-  streak(1.28, .68, 3.62, .057, fill)
+  streak(1.26, .68, 4.05, .057, fill)
 }
 
 export function makeModel() {
@@ -212,69 +293,45 @@ export function makeModel() {
   const botanical = new T.Group()
   botanical.name = 'Plant and balance-driven shoots'
   root.add(botanical)
-  const stemMat = material('#65716c', { roughness: .22, metalness: .91, clearcoat: .35 })
-  const leaves = material('#ffffff', { side: T.DoubleSide, vertexColors: true, roughness: .24, metalness: .90, clearcoat: .34, clearcoatRoughness: .18 })
-  const petalsMat = material('#ffffff', { side: T.DoubleSide, vertexColors: true, roughness: .18, metalness: .97, clearcoat: .29, clearcoatRoughness: .14 })
-  const heartMat = material('#a2b1a8', { roughness: .33, metalness: .9 })
-  const bladeTint = new T.Color('#425537'), bladeTip = new T.Color('#a9ac5d')
-  const petalTint = new T.Color('#8e9462'), petalTip = new T.Color('#f7f4c6')
-
-  function addBlade(parent: T.Object3D, origin: T.Vector3, direction: T.Vector3, normal: T.Vector3, length: number, width: number, petal: boolean) {
-    const part = blade(parent, origin, direction, normal, length, width, petal, petal ? petalTint : bladeTint, petal ? petalTip : bladeTip, petal ? petalsMat : leaves)
-    surfaces.push({ part, petal })
-    return part
-  }
-
-  const surfaces: Array<{part: T.Mesh; petal: boolean}> = []
-  const blossom = v(-.26, 2.87, .04)
-  const flowerNormal = v(.47, .48, .76).normalize()
+  const stemMat = material('#58704c', { roughness: .43, metalness: .16, clearcoat: .19 })
+  const leaves = material('#ffffff', { side: T.DoubleSide, vertexColors: true, roughness: .47, metalness: .12, clearcoat: .22 })
+  const petalsMat = material('#ffffff', {
+    side: T.DoubleSide, vertexColors: true, roughness: .51, metalness: .06,
+    clearcoat: .07, clearcoatRoughness: .43, sheen: .36,
+    sheenColor: new T.Color('#abc0fa'), sheenRoughness: .67,
+    normalMap: petalNormalMap(), normalScale: new T.Vector2(.30, .30),
+  })
+  const heartMat = material('#61142a', { roughness: .57, metalness: .16 })
+  const surfaces: ColoredSurface[] = []
+  const blossom = v(-.10, 2.82, .00)
+  const flowerNormal = v(.17, .15, .974).normalize()
   const flowerRight = v(1, 0, 0).addScaledVector(flowerNormal, -flowerNormal.x).normalize()
   const flowerUp = new T.Vector3().crossVectors(flowerNormal, flowerRight).normalize()
-  const stemBase = v(.26, .22, .01)
-  tube(botanical, [stemBase, v(.18,.85,.015), v(.34,1.56,-.04), v(.19,2.23,.04), blossom], .035, stemMat)
+
+  tube(botanical, [v(-.53,.20,.05), v(-.43,.79,.04), v(-.32,1.41,-.04), v(-.21,2.07,.02), blossom], .041, stemMat)
   const leafPositions = [
-    [v(.294,1.12,.015),v(-1,.42,.32),v(-.02,.69,.69),1.05,.27],
-    [v(.31,1.64,-.012),v(1,.35,-.12),v(-.02,.72,.67),.89,.23],
-    [v(.19,2.20,.05),v(-.94,.43,-.18),v(0,.55,.85),.64,.18],
-    [v(.17,.80,.028),v(.69,.25,.56),v(.04,.81,.58),.67,.21],
-    [v(.17,1.95,.016),v(.38,.58,-.44),v(.04,.97,.28),.51,.13],
+    [v(-.43,.81,.032),v(-1,.45,.32),v(.12,.75,.50),.71,.16],
+    [v(-.36,1.35,-.01),v(1,.39,-.16),v(-.05,.68,.71),.87,.19],
+    [v(-.27,1.82,.01),v(-.91,.42,-.30),v(.04,.63,.74),.56,.15],
   ] as const
   for (const [origin, direction, normal, length, width] of leafPositions) {
-    addBlade(botanical, origin, direction, normal, length, width, false)
+    surfaces.push(leafBlade(botanical, origin, direction, normal, length, width, leaves))
   }
 
   const petals: T.Group[] = []
-  for (let tier = 0; tier < 2; tier++) {
-    const count = tier === 0 ? 13 : 9
-    for (let j = 0; j < count; j++) {
-      const angle = (j + tier * .44 + (rng() - .5) * .43) / count * Math.PI * 2
-      const direction = flowerRight.clone().multiplyScalar(Math.cos(angle)).addScaledVector(flowerUp, Math.sin(angle)).addScaledVector(flowerNormal, tier ? .21 + rng() * .21 : -.32 + rng() * .30).normalize()
+  for (const [tier, layer] of petalLayers.entries()) {
+    for (let index = 0; index < layer.count; index++) {
+      const angle = (index + (rng() - .5) * .29) / layer.count * (Math.PI * 2) + .55 * tier
+      const radial = flowerRight.clone().multiplyScalar(Math.cos(angle)).addScaledVector(flowerUp, Math.sin(angle))
+      const tangent = new T.Vector3().crossVectors(flowerNormal, radial).normalize()
       const petal = new T.Group()
       petal.name = 'Flower petal ' + (petals.length + 1)
       petal.position.copy(blossom)
-      const origin = direction.clone().multiplyScalar(tier ? .16 : .13)
-      addBlade(petal, origin, direction, flowerNormal.clone(), (tier ? .31 : .64) + rng() * (tier ? .13 : .25), (tier ? .13 : .18) + rng() * .073, true)
+      surfaces.push(bloomPetal(petal, radial, tangent, flowerNormal, layer, rng() * Math.PI * 2, rng(), petalsMat))
       botanical.add(petal)
       petals.push(petal)
     }
   }
-
-  const flowerCenter = blossom.clone().addScaledVector(flowerNormal, .097)
-  const heart = ellipse(botanical, flowerCenter, v(.231,.216,.077), heartMat)
-  heart.quaternion.setFromUnitVectors(v(0,0,1), flowerNormal)
-  const stamens = new T.InstancedMesh(softSphere, heartMat, 165)
-  const instance = new T.Object3D()
-  const seedMat = new T.Color()
-  for (let i = 0; i < stamens.count; i++) {
-    const r = .207 * Math.sqrt(i / stamens.count), a = i * 2.399963
-    instance.position.copy(flowerCenter).addScaledVector(flowerRight, Math.cos(a) * r).addScaledVector(flowerUp, Math.sin(a) * r).addScaledVector(flowerNormal, .015 + .075 * Math.sqrt(1 - (r / .219) ** 2))
-    const size = .0085 + rng() * .006
-    instance.scale.set(size, size, size * (1.25 + rng() * .8))
-    instance.updateMatrix()
-    stamens.setMatrixAt(i, instance.matrix)
-    stamens.setColorAt(i, seedMat.setScalar(.40 + rng() * .55))
-  }
-  botanical.add(stamens)
 
   const shoots: T.Group[] = []
   const shootPositions = [[-.67,.27,.66],[.6,-.28,.57],[.45,.56,.44],[-.75,-.12,.33],[.9,.21,.33],[-.24,.78,.29],[.41,-.66,.62]]
@@ -285,8 +342,8 @@ export function makeModel() {
     shoot.position.set(x,.19,z)
     const tip = v((i % 2 ? .11 : -.12),height,.015)
     tube(shoot, [v(0,0,0), v(tip.x * -.32, height * .41,.016), tip], .014, stemMat)
-    addBlade(shoot, tip, v(-.82,.62,.14), v(.06,.38,.88), .27 + height * .25, .099, false)
-    addBlade(shoot, tip.clone().multiplyScalar(.95), v(.82,.54,.27), v(-.15,.43,.85), .25 + height * .3, .099, false)
+    surfaces.push(leafBlade(shoot, tip, v(-.82,.62,.14), v(.06,.38,.88), .27 + height * .25, .099, leaves))
+    surfaces.push(leafBlade(shoot, tip.clone().multiplyScalar(.95), v(.82,.54,.27), v(-.15,.43,.85), .25 + height * .3, .099, leaves))
     shoots.push(shoot)
     botanical.add(shoot)
   }
@@ -299,18 +356,15 @@ export function makeModel() {
     const [leaf, light, petal, petalLight, heart] = palette
     stemMat.color.set(leaf).lerp(new T.Color(light), .22)
     heartMat.color.set(heart)
-    const start = new T.Color(), end = new T.Color()
-    for (const { part, petal: isPetal } of surfaces) {
-      start.set(isPetal ? petal : leaf)
-      end.set(isPetal ? petalLight : light)
-      const attribute = part.geometry.getAttribute('color')
-      const color = new T.Color()
-      for (let i = 0; i <= 32; i++) {
-        for (let j = 0; j <= 26; j++) {
-          const u = .002 + .996 * i / 32, w = j / 26 * 2 - 1
-          color.copy(start).lerp(end, colorMix(isPetal, u, w))
-          attribute.setXYZ(i * 27 + j, color.r, color.g, color.b)
-        }
+    petalsMat.sheenColor.set(petalLight)
+    const start = new T.Color(), end = new T.Color(), color = new T.Color()
+    for (const { geometry, weights, bloom } of surfaces) {
+      start.set(bloom ? petal : leaf)
+      end.set(bloom ? petalLight : light)
+      const attribute = geometry.getAttribute('color')
+      for (let index = 0; index < weights.length; index++) {
+        color.copy(start).lerp(end, weights[index] ** (bloom ? 1.4 : 1))
+        attribute.setXYZ(index, color.r, color.g, color.b)
       }
       attribute.needsUpdate = true
     }

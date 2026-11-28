@@ -19,9 +19,9 @@ function makeLighting(renderer: T.WebGLRenderer, scene: T.Scene) {
     light.lookAt(0, 0, 0)
     studio.add(light)
   }
-  softbox([-5, 4, 3], [2.9, 8.5], '#f7fdff', 3.45)
-  softbox([4, 2.8, -2], [1.1, 7.5], '#e3edff', 5.75)
-  softbox([1.8, 6, 1], [5, 1.15], '#ffffff', 5.3)
+  softbox([-5, 4, 3], [2.9, 8.5], '#c7d5ff', 1.35)
+  softbox([4, 3.9, -2], [1.1, 7.5], '#e3edff', 3.4)
+  softbox([2.8, 6, 1], [3.2, 1.6], '#f0f4ff', 3.6)
   softbox([1, 1, 6], [4, 5], '#dbe4ee', .32)
   softbox([-3, 3, -5], [.9, 6], '#c9d9e6', 3.4)
   softbox([3, 1, 3], [.26, 5], '#f7fbff', 4.3)
@@ -37,13 +37,14 @@ function makeLighting(renderer: T.WebGLRenderer, scene: T.Scene) {
   scene.environment = target.texture
   scene.environmentIntensity = .88
   scene.add(new T.HemisphereLight('#e8f2fc', '#242127', .45))
-  const key = new T.DirectionalLight('#f4f8ff', 1.24)
-  key.position.set(-3, 5, 3)
-  scene.add(key)
-  const rim = new T.DirectionalLight('#d5e5ff', 1.35)
-  rim.position.set(2.1, 4, -2)
+  const key = new T.DirectionalLight('#e6ecff', 2.7)
+  key.position.set(4.2, 6.1, 3.9)
+  key.target.position.set(0, 2.05, 0)
+  scene.add(key, key.target)
+  const rim = new T.DirectionalLight('#d9dcff', .77)
+  rim.position.set(-2.5, 4, -2)
   scene.add(rim)
-  const fill = new T.DirectionalLight('#e7eafa', .21)
+  const fill = new T.DirectionalLight('#e3e9fe', .53)
   fill.position.set(1, 3, 5)
   scene.add(fill)
   return target
@@ -120,7 +121,7 @@ export function Terrarium({ account, count, focus = false, event, stage = false,
     }
     renderer.setClearColor(0x000000, 0)
     renderer.toneMapping = T.ACESFilmicToneMapping
-    renderer.toneMappingExposure = .79
+    renderer.toneMappingExposure = .91
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7))
     renderer.domElement.setAttribute('aria-hidden', 'true')
     element.appendChild(renderer.domElement)
@@ -203,14 +204,14 @@ export function Terrarium({ account, count, focus = false, event, stage = false,
       const blendTarget = current.focus ? .37 : activeEffect?.type === 'deposit' ? .88 * (1 - T.MathUtils.smoothstep(progress, 1.46, 2.7)) : growth ? .24 * (1 - T.MathUtils.smoothstep(progress, 1.2, 2.55)) : 0
       cameraBlend = still ? 0 : T.MathUtils.damp(cameraBlend, blendTarget, 4.4, delta)
       const zoom = current.stage ? 0 : cameraBlend
-      const distance = (current.stage ? 8.35 : 8.24) * Math.max(1, .65 / camera.aspect)
+      const distance = (current.stage ? 8.12 : 8.04) * Math.max(1, .72 / camera.aspect)
       const balanceCurve = activeEffect?.type === 'deposit' && progress < .40 && !still ? activeEffect.before : current.count
       displayedCount = balanceCurve
       const switchProgress = T.MathUtils.clamp((elapsed - switchStarted) / .85, 0, 1)
       const turn = still ? 0 : Math.sin(switchProgress * Math.PI) * .36
       const idle = still ? 0 : Math.sin(elapsed * .52) * .025
-      camera.position.set(T.MathUtils.damp(camera.position.x, .19 + (!still ? pointer.x * .25 : 0), 4, delta), 2.57 - zoom * .50, distance - zoom * 2.55)
-      lookTarget.set(0, 1.84 - zoom * .76, 0)
+      camera.position.set(T.MathUtils.damp(camera.position.x, .19 + (!still ? pointer.x * .25 : 0), 4, delta), 2.63 - zoom * .50, distance - zoom * 2.55)
+      lookTarget.set(0, 2.10 - zoom * .76, 0)
       camera.lookAt(lookTarget)
       model.root.rotation.y = T.MathUtils.damp(model.root.rotation.y, current.rotation * Math.PI / 180 + turn + idle, 5.3, delta)
       model.glass.visible = current.showGlass
@@ -266,7 +267,10 @@ export function Terrarium({ account, count, focus = false, event, stage = false,
         }
       })
       for (const geometry of geometries) geometry.dispose()
-      for (const material of materials) material.dispose()
+      for (const material of materials) {
+        if (material instanceof T.MeshPhysicalMaterial) material.normalMap?.dispose()
+        material.dispose()
+      }
       lightTarget.dispose()
       renderer.dispose()
       renderer.domElement.remove()
