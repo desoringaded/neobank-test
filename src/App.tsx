@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Coffee, Download, Layers3, Plus, RotateCcw, X } from 'lucide-react'
-import { accounts, formatCompact, formatMoney, initialLedger, parseAmount, recipients, shootCount, type Account, type AccountId, type Entry, type Ledger, type Operation, type Screen } from './bank'
-import { Terrarium, type SceneEvent } from './Terrarium'
+import { accounts, formatCompact, formatMoney, initialLedger, parseAmount, recipients, bloomLevel, type Account, type AccountId, type Entry, type Ledger, type Operation, type Screen } from './bank'
+import { FlowerScene, type SceneEvent } from './Terrarium'
+import { flowerUrl } from './model'
 
 const operationInfo = {
   deposit: { title: 'Пополнить счёт', action: 'Пополнить', done: 'Счёт пополнен', direction: '+', options: [1000, 5000, 10000] },
@@ -63,7 +64,7 @@ function OperationForm({ operation, account, balance, close, confirm }: { operat
   const amount = parseAmount(input)
   const error = (input || touched) && !amount ? 'Укажите сумму от 0,01 ₽ с точностью до копеек.' : amount != null && operation === 'transfer' && amount > balance ? 'Недостаточно средств на счёте.' : ''
   const afterBalance = balance + (operation === 'deposit' ? 1 : -1) * (amount ?? 0)
-  const growth = Math.max(0, shootCount(afterBalance) - shootCount(balance))
+  const growth = Math.max(0, bloomLevel(afterBalance) - bloomLevel(balance))
 
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [])
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -91,7 +92,7 @@ function OperationForm({ operation, account, balance, close, confirm }: { operat
       {info.options.map(value => <button type="button" key={value} aria-pressed={amount === value * 100} onClick={() => setInput(String(value))}>{formatCompact(value * 100)}</button>)}
     </div>
     <div className="operation-message">
-      {error ? <span id="amount-error" role="alert">{error}</span> : <span id="amount-context">{operation === 'transfer' ? 'Перевод без комиссии' : growth ? 'Новых побегов: ' + growth : 'Мгновенное пополнение'}</span>}
+      {error ? <span id="amount-error" role="alert">{error}</span> : <span id="amount-context">{operation === 'transfer' ? 'Перевод без комиссии' : growth ? 'Бутон раскроется сильнее' : 'Мгновенное пополнение'}</span>}
     </div>
     <button className="bank-action form-submit" type="submit">{info.action}{amount && !error ? ' ' + formatMoney(amount) : ''}<ArrowRight size={17} /></button>
   </form>
@@ -123,8 +124,8 @@ function Phone({ account, choose, data, screen, navigate, confirm, receipt, scen
         </div>
       </div>
       <div className="bank-scene">
-        <Terrarium account={account.id} count={shootCount(data.balance)} focus={!isHome} event={sceneEvent} role="img" aria-label={account.garden} />
-        {receipt && <div className="receipt" key={receipt.id} role="status"><span className="receipt-icon"><Check size={16} /></span><div><strong>{operationInfo[receipt.type].done}</strong><small>{operationInfo[receipt.type].direction}{formatMoney(receipt.amount)}{receipt.growth > 0 ? ' · +' + receipt.growth + ' ' + (receipt.growth === 1 ? 'побег' : receipt.growth < 5 ? 'побега' : 'побегов') : ''}</small></div><button className="icon-button" aria-label="Скрыть уведомление" onClick={clearReceipt}><X size={14} /></button></div>}
+        <FlowerScene account={account.id} level={bloomLevel(data.balance)} focus={!isHome} event={sceneEvent} role="img" aria-label={account.garden} />
+        {receipt && <div className="receipt" key={receipt.id} role="status"><span className="receipt-icon"><Check size={16} /></span><div><strong>{operationInfo[receipt.type].done}</strong><small>{operationInfo[receipt.type].direction}{formatMoney(receipt.amount)}{receipt.growth > 0 ? ' · Бутон раскрылся' : ''}</small></div><button className="icon-button" aria-label="Скрыть уведомление" onClick={clearReceipt}><X size={14} /></button></div>}
       </div>
       <div className="bank-bottom" inert={!isHome}>
         <div className="bank-actions">
@@ -149,21 +150,9 @@ function Phone({ account, choose, data, screen, navigate, confirm, receipt, scen
 }
 
 function Studio({ account, choose, close }: { account: Account; choose: (id: AccountId) => void; close: () => void }) {
-  const [count, setCount] = useState(5)
+  const [level, setLevel] = useState(7)
   const [rotation, setRotation] = useState(0)
-  const [glass, setGlass] = useState(true)
-  const [download, setDownload] = useState('')
   const [webgl, setWebGL] = useState<boolean | null>(null)
-
-  async function exportModel() {
-    try {
-      const { downloadModel } = await import('./export-model')
-      await downloadModel(account.id, count, glass)
-      setDownload('Модель подготовлена к скачиванию.')
-    } catch {
-      setDownload('Не удалось экспортировать модель.')
-    }
-  }
 
   return <Device>
     <div className="bank-scroll studio">
@@ -173,15 +162,13 @@ function Studio({ account, choose, close }: { account: Account; choose: (id: Acc
         <AccountSelector account={account} choose={choose} />
       </div>
       <div className="studio-object">
-        <Terrarium account={account.id} count={count} stage rotation={rotation} showGlass={glass} notifyWebGL={setWebGL} role="img" aria-label={account.garden} />
+        <FlowerScene account={account.id} level={level} studio rotation={rotation} notifyWebGL={setWebGL} role="img" aria-label={account.garden} />
       </div>
       <div className="studio-controls">
-        <label className="range-field">Побеги <span>{count} / 7</span><input type="range" min="0" max="7" value={count} onChange={event => setCount(Number(event.target.value))} /></label>
+        <label className="range-field">Раскрытие бутона <span>{Math.round(level / 7 * 100)}%</span><input disabled={webgl === false} type="range" min="0" max="7" value={level} onChange={event => setLevel(Number(event.target.value))} /></label>
         <label className="range-field">Поворот <span>{rotation}°</span><input disabled={webgl === false} type="range" min="-180" max="180" value={rotation} onChange={event => setRotation(Number(event.target.value))} /></label>
-        <label className="toggle-field"><input disabled={webgl === false} type="checkbox" checked={glass} onChange={event => setGlass(event.target.checked)} /> Стеклянный купол</label>
-        {webgl === false && <p className="download-status">Поворот и переключение купола доступны с WebGL.</p>}
-        <button className="bank-action glass" type="button" onClick={exportModel}><Download size={16} />Скачать GLB</button>
-        {download && <p className="download-status" role="status">{download}</p>}
+        {webgl === false && <p className="download-status">Поворот и раскрытие доступны с WebGL.</p>}
+        <a className="bank-action glass" href={flowerUrl} download="garden-flower.glb"><Download size={16} />Скачать GLB</a>
       </div>
     </div>
   </Device>
@@ -239,8 +226,8 @@ export function App() {
       },
     }))
     setScreen('home')
-    setReceipt({ id, type, amount, growth: Math.max(0, shootCount(after) - shootCount(before)) })
-    setSceneEvent({ type, sequence: id, before: shootCount(before), after: shootCount(after) })
+    setReceipt({ id, type, amount, growth: Math.max(0, bloomLevel(after) - bloomLevel(before)) })
+    setSceneEvent({ type, sequence: id, before: bloomLevel(before), after: bloomLevel(after) })
   }
 
   useEffect(() => {

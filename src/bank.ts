@@ -38,7 +38,7 @@ export function parseAmount(value: string): CurrencyAmount | null {
   return total > 0 ? total : null
 }
 
-export function shootCount(balance: CurrencyAmount) {
+export function bloomLevel(balance: CurrencyAmount) {
   if (balance <= 0) return 0
   return Math.min(7, Math.ceil(balance / 600000))
 }
