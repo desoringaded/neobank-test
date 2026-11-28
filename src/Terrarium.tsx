@@ -273,6 +273,8 @@ export function Terrarium({ account, count, focus = false, event, stage = false,
     }
   }, [])
 
+  const posterUrl = new URL(`${import.meta.env.BASE_URL}garden-${account}.webp`, document.baseURI).href
+
   return (
     <div {...props} className={['terrarium', className].filter(Boolean).join(' ')} data-renderer={rendererStatus} data-shoots={count} data-effect={event?.type || 'idle'}>
       <div ref={host} className="terrarium-canvas" />
@@ -280,7 +282,7 @@ export function Terrarium({ account, count, focus = false, event, stage = false,
         key={account + (event?.sequence ?? 'idle')}
         className={['terrarium-poster', focus && 'poster-focus', event?.type === 'deposit' && 'poster-grow'].filter(Boolean).join(' ')}
         aria-hidden="true"
-        style={{ '--poster-url': `url("${import.meta.env.BASE_URL}garden-${account}.webp")`, '--poster-frame': `${(rendererStatus === 'fallback' ? posterCount : count) / 7 * 100}%` } as CSSProperties}
+        style={{ '--poster-url': `url("${posterUrl}")`, '--poster-frame': `${(rendererStatus === 'fallback' ? posterCount : count) / 7 * 100}%` } as CSSProperties}
       />}
       {rendererStatus === 'fallback' && event?.type === 'transfer' && <i className="poster-petal" key={event.sequence} aria-hidden="true" />}
     </div>
