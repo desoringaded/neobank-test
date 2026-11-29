@@ -28,51 +28,85 @@ function AccountCarousel({ account, ledger, choose }: { account: Account; ledger
   const track = useRef<HTMLDivElement>(null)
   const selected = useRef(account.id)
   const settle = useRef(0)
+  const slide = useRef(0)
+  const initialized = useRef(false)
   const chooseAccount = useRef(choose)
   chooseAccount.current = choose
   selected.current = account.id
 
-  function centerTrack(behavior: ScrollBehavior) {
+  function stopSlide() {
+    cancelAnimationFrame(slide.current)
+    slide.current = 0
+    if (track.current) delete track.current.dataset.sliding
+  }
+
+  function centerTrack(animate: boolean) {
     const element = track.current!
     const card = element.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!
     const left = card.offsetLeft - (element.clientWidth - card.offsetWidth) / 2
-    if (Math.abs(left - element.scrollLeft) > 1) element.scrollTo({ left, behavior })
+    const from = element.scrollLeft
+    const distance = left - from
+    stopSlide()
+    if (Math.abs(distance) <= 1) return
+    if (!animate) {
+      element.scrollLeft = left
+      return
+    }
+    const duration = Math.min(760, Math.max(390, Math.abs(distance) * 1.8))
+    const start = performance.now()
+    element.dataset.sliding = ''
+    function advance(now: number) {
+      const time = Math.min((now - start) / duration, 1)
+      const eased = time ** 3 * (time * (6 * time - 15) + 10)
+      element.scrollLeft = from + distance * eased
+      if (time === 1) stopSlide()
+      else slide.current = requestAnimationFrame(advance)
+    }
+    slide.current = requestAnimationFrame(advance)
   }
 
   useLayoutEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    centerTrack(prefersReducedMotion ? 'instant' : 'smooth')
+    window.clearTimeout(settle.current)
+    centerTrack(initialized.current && !prefersReducedMotion)
+    initialized.current = true
   }, [account.id])
 
   useLayoutEffect(() => {
-    centerTrack('instant')
-    const observer = new ResizeObserver(() => centerTrack('instant'))
+    const observer = new ResizeObserver(() => centerTrack(false))
     observer.observe(track.current!)
     return () => {
       observer.disconnect()
       window.clearTimeout(settle.current)
+      stopSlide()
     }
   }, [])
 
-  function onScroll() {
-    window.clearTimeout(settle.current)
-    settle.current = window.setTimeout(() => {
-      const element = track.current!
-      const center = element.scrollLeft + element.clientWidth / 2
-      const cards = Array.from(element.querySelectorAll('button'))
-      const distance = (card: HTMLButtonElement) => Math.abs(card.offsetLeft + card.offsetWidth / 2 - center)
-      const nearest = cards.reduce((closest, card) => distance(card) < distance(closest) ? card : closest)
-      const id = nearest.value as AccountId
-      if (id !== selected.current) chooseAccount.current(id)
-    }, 140)
+  function settleAccount() {
+    const element = track.current!
+    if (slide.current) return
+    const center = element.scrollLeft + element.clientWidth / 2
+    const cards = Array.from(element.querySelectorAll('button'))
+    const distance = (card: HTMLButtonElement) => Math.abs(card.offsetLeft + card.offsetWidth / 2 - center)
+    const nearest = cards.reduce((closest, card) => distance(card) < distance(closest) ? card : closest)
+    const id = nearest.value as AccountId
+    if (id !== selected.current) chooseAccount.current(id)
   }
 
-  return <div className="account-carousel" ref={track} onScroll={onScroll} role="group" aria-label="Мои счета">
+  return <div className="account-carousel" ref={track} role="group" aria-label="Мои счета"
+    onScrollEnd={settleAccount}
+    onScroll={event => {
+      if ('onscrollend' in event.currentTarget) return
+      window.clearTimeout(settle.current)
+      settle.current = window.setTimeout(settleAccount, 150)
+    }}
+    onPointerDown={stopSlide} onWheel={stopSlide}>
     {accounts.map(item => {
       const Icon = accountIcons[item.id]
       return <button key={item.id} type="button" value={item.id} aria-pressed={account.id === item.id} className="account-card" onClick={() => {
         window.clearTimeout(settle.current)
-        choose(item.id)
+        if (account.id === item.id) centerTrack(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        else choose(item.id)
       }}>
         <span className="account-card-head"><Icon size={17} strokeWidth={1.65} aria-hidden="true" /><span>{item.name}</span><span>•• {item.digits}</span></span>
         <strong className="account-card-balance">{formatMoney(ledger[item.id].balance)}</strong>
@@ -117,7 +151,7 @@ function ActionButton({ operation, onClick }: { operation: Operation; onClick: (
   </button>
 }
 
-function OperationForm({ operation, account, balance, close, confirm }: { operation: Operation; account: Account; balance: number; close: () => void; confirm: (commit: Commit) => void }) {
+function OperationForm({ operation, account, balance, close, confirm, closing }: { operation: Operation; account: Account; balance: number; close: () => void; confirm: (commit: Commit) => void; closing: boolean }) {
   const [input, setInput] = useState('')
   const [recipient, setRecipient] = useState<(typeof recipients)[number]>(recipients[0])
   const [touched, setTouched] = useState(false)
@@ -128,7 +162,13 @@ function OperationForm({ operation, account, balance, close, confirm }: { operat
   const afterBalance = balance + (operation === 'deposit' ? 1 : -1) * (amount ?? 0)
   const growth = Math.max(0, bloomLevel(afterBalance) - bloomLevel(balance))
 
-  useEffect(() => { title.current?.focus({ preventScroll: true }) }, [])
+  useLayoutEffect(() => {
+    if (closing) return
+    setInput('')
+    setRecipient(recipients[0])
+    setTouched(false)
+    title.current?.focus({ preventScroll: true })
+  }, [closing])
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setTouched(true)
@@ -136,7 +176,7 @@ function OperationForm({ operation, account, balance, close, confirm }: { operat
     confirm({ type: operation, amount, recipient })
   }
 
-  return <form className="operation-sheet" onSubmit={submit} aria-labelledby="operation-title">
+  return <form className="operation-sheet" onSubmit={submit} aria-labelledby="operation-title" data-closing={closing || undefined} inert={closing}>
     <div className="sheet-handle" />
     <div className="operation-head">
       <div><span>{account.name} ·· {account.digits}</span><h2 id="operation-title" tabIndex={-1} ref={title}>{info.title}</h2></div>
@@ -165,9 +205,25 @@ function Phone({ account, choose, ledger, screen, navigate, confirm, receipt, sc
 }) {
   const data = ledger[account.id]
   const [showAll, setShowAll] = useState(false)
+  const [retainedOperation, setRetainedOperation] = useState<Operation | null>(null)
   const actionGroup = useRef<HTMLDivElement>(null)
   const previousScreen = useRef<Screen>('home')
   const isHome = screen === 'home'
+  const operation = isHome ? retainedOperation : screen
+
+  useLayoutEffect(() => {
+    if (screen !== 'home') {
+      setRetainedOperation(screen)
+      return
+    }
+    if (!retainedOperation) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRetainedOperation(null)
+      return
+    }
+    const timer = window.setTimeout(() => setRetainedOperation(null), 440)
+    return () => window.clearTimeout(timer)
+  }, [screen, retainedOperation])
 
   useEffect(() => {
     if (screen === 'home' && previousScreen.current !== 'home') {
@@ -179,7 +235,7 @@ function Phone({ account, choose, ledger, screen, navigate, confirm, receipt, sc
   useEffect(() => { setShowAll(false) }, [account.id])
 
   return <Device operation={!isHome}>
-    <div className="bank-scroll bank-home" data-active-account={account.id} inert={!isHome}>
+    <div className="bank-scroll bank-home" inert={!isHome}>
       <div className="bank-scene">
         <FlowerScene account={account.id} level={bloomLevel(data.balance)} focus={!isHome} event={sceneEvent} label={account.garden} interactive={isHome} />
         <div className="flower-actions" ref={actionGroup}>
@@ -202,7 +258,7 @@ function Phone({ account, choose, ledger, screen, navigate, confirm, receipt, sc
         </section>
       </div>
     </div>
-    {!isHome && <OperationForm key={screen} operation={screen} account={account} balance={data.balance} close={() => navigate('home')} confirm={confirm} />}
+    {operation && <OperationForm key={operation} operation={operation} account={account} balance={data.balance} close={() => navigate('home')} confirm={confirm} closing={isHome} />}
   </Device>
 }
 
