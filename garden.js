@@ -11,48 +11,6 @@ function fitPhone() {
 fitPhone();
 new ResizeObserver(fitPhone).observe(document.querySelector('.stage'));
 
-// Sample a rounded lens normal into R/G. The flat interior samples the original
-// backdrop, while pixels in the curved rim are displaced toward the centre.
-function installLens(name, width, height, selector) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width * 2;
-  canvas.height = height * 2;
-  const context = canvas.getContext('2d');
-  const pixels = context.createImageData(canvas.width, canvas.height);
-  const radius = height / 2;
-  for (let y = 0; y < canvas.height; y++) {
-    for (let x = 0; x < canvas.width; x++) {
-      const px = (x + .5) / 2;
-      const dx = px - Math.max(radius, Math.min(width - radius, px));
-      const dy = (y + .5) / 2 - radius;
-      const distance = Math.hypot(dx, dy);
-      const rim = Math.max(0, Math.min(1, 1 - (radius - distance) / 9));
-      const bend = Math.sin(rim * Math.PI / 2) ** 2 * 96 / (distance || 1);
-      const i = 4 * (y * canvas.width + x);
-      pixels.data.set([128 - dx * bend, 128 - dy * bend, 128, 255], i);
-    }
-  }
-  context.putImageData(pixels, 0, 0);
-  const ns = 'http://www.w3.org/2000/svg';
-  const filter = document.createElementNS(ns, 'filter');
-  filter.id = 'lens-' + name;
-  const set = (node, props) => Object.entries(props).forEach(([key, value]) => node.setAttribute(key, value));
-  set(filter, { x: '0%', y: '0%', width: '100%', height: '100%', 'color-interpolation-filters': 'sRGB' });
-  const map = document.createElementNS(ns, 'feImage');
-  set(map, { href: canvas.toDataURL(), x: '0%', y: '0%', width: '100%', height: '100%', preserveAspectRatio: 'none', result: 'normals' });
-  const refraction = document.createElementNS(ns, 'feDisplacementMap');
-  set(refraction, { in: 'SourceGraphic', in2: 'normals', scale: 20, xChannelSelector: 'R', yChannelSelector: 'G' });
-  filter.append(map, refraction);
-  document.querySelector('.definitions defs').append(filter);
-  document.querySelectorAll(selector).forEach(el => el.style.setProperty('--lens', 'url(#' + filter.id + ')'));
-}
-// WebKit uses the CSS lens surface. Chromium also supports SVG backdrop displacement.
-if (window.chrome && CSS.supports('backdrop-filter', 'url(#lens)')) {
-  installLens('orb', 57, 57, '.orb');
-  installLens('account', 118, 37, '.account');
-  installLens('dock', 311, 63, '.dock');
-}
-
 const overlay = document.querySelector('.overlay');
 const dashboard = document.querySelector('.dashboard');
 const content = document.querySelector('#sheet-content');

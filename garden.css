@@ -26,9 +26,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffa8ce;outline-offse
 .status img:nth-child(2){width:17.142px;height:12.328px}
 .status img:nth-child(3){width:27.328px;height:13px}
 button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.glass{position:relative;isolation:isolate;border-radius:999px;--tint:transparent;--lens:blur(1px)}
+.glass{position:relative;isolation:isolate;border-radius:999px;--tint:transparent}
 .glass::before,.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
-.glass::before{z-index:-1;background:var(--tint);backdrop-filter:var(--lens);-webkit-backdrop-filter:var(--lens);box-shadow:inset 0 4px 4px rgba(255,255,255,.04)}
+.glass::before{z-index:-1;background:var(--tint);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);box-shadow:inset 0 4px 4px rgba(255,255,255,.04),inset 0 -2px 3px rgba(0,0,0,.06)}
 .glass::after{padding:1px;background:conic-gradient(from 320deg,rgba(255,245,251,.18),rgba(255,255,255,.018) 59deg,transparent 110deg,rgba(255,240,246,.19) 176deg,transparent 232deg,rgba(255,255,255,.018) 277deg,rgba(255,245,251,.18));mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 .orb{width:57px;height:57px;display:grid;place-items:center}
 .profile,.bell,.account,.balance{position:absolute}
