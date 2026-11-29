@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>GARDEN</title>
+  <meta name="description" content="GARDEN — интерактивный прототип главного экрана необанка.">
+  <link rel="icon" type="image/png" href="assets/flower.png">
+  <link rel="preload" as="font" type="font/ttf" href="assets/onest.ttf" crossorigin>
+  <link rel="stylesheet" href="garden.css">
+</head>
+<body>
+  <svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20c.4-4.2 3.1-6 7.2-6s6.8 1.8 7.2 6"/></symbol>
+      <symbol id="bell" viewBox="0 0 24 24"><path d="M5 17c1.1-1.7 1.7-3.2 1.7-7a5.3 5.3 0 0 1 10.6 0c0 3.8.6 5.3 1.7 7H5Zm4.8 3a2.8 2.8 0 0 0 4.4 0"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4.7v14.6M4.7 12h14.6"/></symbol>
+      <symbol id="qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6" height="6" rx=".8"/><rect x="14.5" y="3.5" width="6" height="6" rx=".8"/><rect x="3.5" y="14.5" width="6" height="6" rx=".8"/><path d="M14.5 14.5h3v3h3v3h-3m-3-3v3"/></symbol>
+      <symbol id="home" viewBox="0 0 24 24"><path d="m3.5 10.2 7.4-6.1c.7-.6 1.5-.6 2.2 0l7.4 6.1v8.7c0 1-.6 1.6-1.6 1.6H15v-5.7H9v5.7H5.1c-1 0-1.6-.6-1.6-1.6z"/></symbol>
+      <symbol id="cards" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3.1"/><path d="M3.5 10.6h17M6.7 15.4h3.5"/></symbol>
+      <symbol id="history" viewBox="0 0 24 24"><path d="M3.2 10a8.7 8.7 0 1 1 1.1 6.8M3 5.9V10h4.2M12 7.4v5.1l3.4 2"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5.5 12h13m-5.8-5.8 5.8 5.8-5.8 5.8"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    </defs>
+  </svg>
+  <main class="stage" aria-label="GARDEN">
+    <div class="device">
+      <article class="screen" aria-label="Главный экран GARDEN">
+        <div class="scene" aria-hidden="true">
+          <div class="poster"><div class="flower-glow"></div><div class="bloom"><img src="assets/flower.png" alt="" fetchpriority="high"></div></div>
+          <video muted playsinline preload="none"></video>
+          <video muted playsinline preload="none"></video>
+        </div>
+        <div class="status" aria-hidden="true"><b>9:41</b><span><img src="assets/cellular.svg" alt=""><img src="assets/wifi.svg" alt=""><img src="assets/battery.svg" alt=""></span></div>
+        <div class="dashboard">
+          <header>
+            <button class="glass orb profile" type="button" data-open="profile" aria-label="Профиль"><svg><use href="#profile"/></svg></button>
+            <button class="glass account" type="button" data-open="cards" aria-label="Карта с номером, оканчивающимся на 5312"><span>**** 5312</span><img src="assets/caret.svg" alt=""></button>
+            <button class="glass orb bell" type="button" data-open="notifications" aria-label="Уведомления"><svg><use href="#bell"/></svg></button>
+            <h1 class="balance"><span id="balance">12 000,32</span><span class="currency"> $</span></h1>
+          </header>
+          <div class="actions" role="group" aria-label="Операции">
+            <button type="button" data-open="topup"><span class="glass orb"><svg><use href="#plus"/></svg></span><span>Пополнить</span></button>
+            <button type="button" data-open="transfer"><span class="glass orb"><img src="assets/transfer.svg" alt=""></span><span>Перевести</span></button>
+            <button type="button" data-open="qr"><span class="glass orb"><svg><use href="#qr"/></svg></span><span>QR</span></button>
+          </div>
+          <button class="offer" type="button" data-open="staking">
+            <img class="coin" src="assets/tether.webp" alt=""><span class="offer-copy"><strong>Стейкинг USDT до 18%</strong><small>Откройте счет прямо сейчас</small></span><svg class="accent"><use href="#arrow"/></svg>
+          </button>
+          <nav class="glass dock" aria-label="Навигация">
+            <button type="button" data-open="home" aria-current="page"><svg><use href="#home"/></svg><span>Главная</span></button>
+            <button type="button" data-open="cards"><svg><use href="#cards"/></svg><span>Карты</span></button>
+            <button type="button" data-open="history"><svg><use href="#history"/></svg><span>История</span></button>
+          </nav>
+        </div>
+        <div class="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+          <div class="sheet-head"><h2 id="sheet-title"></h2><button class="close" type="button" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div><div id="sheet-content"></div>
+        </section></div>
+      </article>
+      <img class="hardware" alt="" src="assets/iphone.png" aria-hidden="true" draggable="false">
+    </div>
+  </main>
+  <script type="module" src="garden.js"></script>
+</body>
+</html>
