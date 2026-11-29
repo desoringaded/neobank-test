@@ -57,6 +57,7 @@ export class SceneController extends EventTarget {
   #initial;
   #route;
   #state;
+  #view;
   #player;
   #request;
   #pendingState;
@@ -80,6 +81,11 @@ export class SceneController extends EventTarget {
       video.playsInline = true;
       video.addEventListener('ended', () => {
         if (video === this.#player) this.#advance();
+      });
+      video.addEventListener('timeupdate', () => {
+        if (video !== this.#player || this.#unavailable) return;
+        const view = this.#viewAt(this.#states[this.#state], video);
+        if (view !== this.#view) this.#publish(this.#state, view);
       });
       video.addEventListener('error', () => {
         if (video === this.#player) this.#fallback(video.error);
@@ -160,13 +166,14 @@ export class SceneController extends EventTarget {
     signal.throwIfAborted();
 
     for (const { video } of this.#players.values()) {
-      video.classList.remove('scene-current', 'scene-underlay', 'scene-blend');
+      video.classList.remove('scene-current', 'scene-underlay', 'scene-blend', 'scene-blend-short');
     }
     if (outgoing && outgoing !== incoming) {
       outgoing.pause();
-      if (state.blend && !reversing && !this.#reducedMotion.matches) {
+      if (state.blend && !this.#reducedMotion.matches) {
         outgoing.classList.add('scene-underlay');
         incoming.classList.add('scene-blend');
+        incoming.classList.toggle('scene-blend-short', Boolean(reversing));
         incoming.addEventListener('animationend', () => {
           if (this.#player === incoming) outgoing.classList.remove('scene-underlay');
         }, { once: true, signal });
@@ -175,7 +182,7 @@ export class SceneController extends EventTarget {
     incoming.classList.add('scene-current');
     incoming.loop = Boolean(state.loop);
     this.#player = incoming;
-    this.#publish(name, state.view);
+    this.#publish(name, this.#viewAt(state, incoming));
     this.#updateRate();
     this.#play(incoming);
   }
@@ -205,6 +212,13 @@ export class SceneController extends EventTarget {
     }
   }
 
+  #viewAt(state, video) {
+    if (state.reveal && video.duration - video.currentTime <= state.reveal.remaining) {
+      return state.reveal.view;
+    }
+    return state.view;
+  }
+
   #play(video) {
     video.play().catch(error => {
       if (this.#player === video && error.name !== 'AbortError') this.#fallback(error);
@@ -222,6 +236,7 @@ export class SceneController extends EventTarget {
 
   #publish(state, view) {
     this.#state = state;
+    this.#view = view;
     this.#container.dataset.state = state;
     this.dispatchEvent(new CustomEvent('statechange', { detail: { state, view } }));
   }

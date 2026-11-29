@@ -23,7 +23,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffa8ce;outline-offse
 .scene video{height:100%;width:100%;object-fit:cover;opacity:0;object-position:center}
 .scene video.scene-underlay{opacity:1;z-index:1}
 .scene video.scene-current{opacity:1;z-index:2}
-.scene video.scene-blend{animation:scene-reveal 135ms ease-out both}
+.scene video.scene-blend{animation:scene-reveal 390ms ease-in-out both}
+.scene video.scene-blend-short{animation-duration:120ms}
 @keyframes scene-reveal{from{opacity:0}to{opacity:1}}
 .status{position:absolute;top:21px;left:0;right:0;height:22px;display:flex;justify-content:space-between;align-items:center;padding:0 36px 0 56px;pointer-events:none}
 .status b{font:600 17px/22px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -34,7 +35,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffa8ce;outline-offse
 button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .glass{position:relative;isolation:isolate;border-radius:999px;--tint:transparent}
 .glass::before,.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
-.glass::before{z-index:-1;background:var(--tint);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);box-shadow:inset 0 4px 4px rgba(255,255,255,.04),inset 0 -2px 3px rgba(0,0,0,.06)}
+.glass::before{z-index:-1;background:var(--tint);backdrop-filter:blur(6px) saturate(1.08);-webkit-backdrop-filter:blur(6px) saturate(1.08);box-shadow:inset 0 4px 4px rgba(255,255,255,.04),inset 0 -2px 3px rgba(0,0,0,.06)}
+.screen[data-optics="live"] .dashboard .glass::before{backdrop-filter:none;-webkit-backdrop-filter:none}
+.glass-optics{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .glass::after{padding:1px;background:conic-gradient(from 320deg,rgba(255,245,251,.18),rgba(255,255,255,.018) 59deg,transparent 110deg,rgba(255,240,246,.19) 176deg,transparent 232deg,rgba(255,255,255,.018) 277deg,rgba(255,245,251,.18));mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 .orb{width:57px;height:57px;display:grid;place-items:center}
 .profile,.bell,.account,.balance{position:absolute}
@@ -83,9 +86,10 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 .qr-image{border-radius:14px;display:block;width:178px;margin:12px auto 20px}
 
 .dashboard {
+  z-index: 2;
   transition: opacity 320ms ease, translate 500ms cubic-bezier(.22, 1, .36, 1);
 }
-.screen[data-view="transfer"] .dashboard {
+.screen:is([data-view="transfer"],[data-view="returning"]) .dashboard {
   opacity: 0;
   translate: 0 12px;
   transition-duration: 190ms, 400ms;

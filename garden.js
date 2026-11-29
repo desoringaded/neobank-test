@@ -1,4 +1,5 @@
 import { SceneController } from './scene.js';
+import { installGlass } from './glass.js';
 
 const clip = name => 'assets/scenes/' + name + '.mp4';
 
@@ -21,7 +22,8 @@ const states = {
     view: 'transfer', reverseTo: 'zoom-out', frameRate: 24, routes: { home: 'zoom-out' }
   },
   'zoom-out': {
-    src: clip('zoom-out'), view: 'home', after: 'main-idle',
+    src: clip('zoom-out'), view: 'returning', after: 'main-idle', blend: true,
+    reveal: { view: 'home', remaining: .42 },
     reverseTo: 'zoom-in', frameRate: 24, routes: { transfer: 'zoom-in' }
   }
 };
@@ -90,17 +92,17 @@ function showPanel(key, trigger) {
   dashboard.inert = true;
   closeButton.focus({ preventScroll: true });
 }
-function closePanel() {
+function closePanel(keepDashboardHidden = false) {
   if (panel === 'transfer') {
-    screen.dataset.view = 'home';
+    screen.dataset.view = keepDashboardHidden ? 'returning' : 'home';
     overlay.inert = true;
     overlay.classList.add('transfer-leaving');
   } else {
     overlay.hidden = true;
   }
   panel = null;
-  dashboard.inert = false;
-  opener?.focus({ preventScroll: true });
+  dashboard.inert = keepDashboardHidden;
+  if (!keepDashboardHidden) opener?.focus({ preventScroll: true });
 }
 
 overlay.addEventListener('animationend', event => {
@@ -146,8 +148,15 @@ scene.addEventListener('statechange', ({ detail: { view } }) => {
   if (view === 'transfer' && sceneRoute() === 'transfer' && panel !== 'transfer') {
     transferButton.removeAttribute('aria-busy');
     showPanel('transfer', transferButton);
-  } else if (view === 'home' && panel === 'transfer') {
-    closePanel();
+  } else if (view === 'returning' && panel === 'transfer') {
+    closePanel(true);
+  } else if (view === 'home') {
+    if (panel === 'transfer') closePanel();
+    else if (screen.dataset.view === 'returning') {
+      screen.dataset.view = 'home';
+      dashboard.inert = false;
+      opener?.focus({ preventScroll: true });
+    }
   }
 });
 
@@ -155,6 +164,7 @@ window.addEventListener('popstate', syncRoute);
 window.addEventListener('hashchange', syncRoute);
 scene.start();
 syncRoute();
+installGlass(screen);
 
 function dismiss() {
   if (sceneRoute() === 'transfer') {
