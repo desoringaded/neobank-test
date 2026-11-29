@@ -114,8 +114,25 @@ function sceneRoute() {
   return location.hash === '#transfer' ? 'transfer' : 'home';
 }
 
+async function loadLocalClip(src) {
+  // WebKit can seek a local blob even when static hosting returns a full 200
+  // response to an MP4 byte-range request.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(src, { signal: controller.signal });
+    if (!response.ok) throw new Error('Could not preload video: ' + src);
+    return URL.createObjectURL(await response.blob());
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+const needsLocalClips = navigator.vendor === 'Apple Computer, Inc.' ||
+  /iPhone|iPad|iPod/.test(navigator.userAgent);
 const scene = new SceneController(document.querySelector('.scene'), {
-  states, initial: 'intro', route: sceneRoute()
+  states, initial: 'intro', route: sceneRoute(),
+  loadSource: needsLocalClips ? loadLocalClip : undefined
 });
 
 function syncRoute() {

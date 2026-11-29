@@ -28,6 +28,24 @@ function mediaReady(video, predicate, signal) {
   });
 }
 
+async function preloadSource(video, src, loadSource) {
+  video.src = loadSource ? await loadSource(src) : src;
+}
+
+async function waitForSource(ready, signal) {
+  signal.throwIfAborted();
+  let onAbort;
+  const aborted = new Promise((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    await Promise.race([ready, aborted]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
 /**
  * Plays a graph of video states. A state can keep the previous clip's frame by
  * omitting its asset. Routes express intent and may change while a clip loads.
@@ -46,7 +64,7 @@ export class SceneController extends EventTarget {
   #unavailable = false;
   #reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor(container, { states, initial, route }) {
+  constructor(container, { states, initial, route, loadSource }) {
     super();
     this.#container = container;
     this.#states = states;
@@ -60,7 +78,6 @@ export class SceneController extends EventTarget {
       video.defaultMuted = true;
       video.muted = true;
       video.playsInline = true;
-      video.src = state.src;
       video.addEventListener('ended', () => {
         if (video === this.#player) this.#advance();
       });
@@ -68,7 +85,9 @@ export class SceneController extends EventTarget {
         if (video === this.#player) this.#fallback(video.error);
       });
       container.append(video);
-      this.#players.set(state.src, video);
+      const ready = preloadSource(video, state.src, loadSource);
+      ready.catch(() => {});
+      this.#players.set(state.src, { video, ready });
     }
   }
 
@@ -121,7 +140,7 @@ export class SceneController extends EventTarget {
       return;
     }
 
-    const incoming = this.#players.get(state.src);
+    const { video: incoming, ready } = this.#players.get(state.src);
     const outgoing = this.#player;
     const previous = this.#states[this.#state];
     const reversing = outgoing && previous.reverseTo === name;
@@ -136,10 +155,11 @@ export class SceneController extends EventTarget {
       const currentFrame = Math.floor(outgoing.currentTime * frameRate);
       start = Math.max(0, lastFrame - currentFrame) / frameRate;
     }
+    await waitForSource(ready, signal);
     await this.#prepare(incoming, start, signal);
     signal.throwIfAborted();
 
-    for (const video of this.#players.values()) {
+    for (const { video } of this.#players.values()) {
       video.classList.remove('scene-current', 'scene-underlay', 'scene-blend');
     }
     if (outgoing && outgoing !== incoming) {
