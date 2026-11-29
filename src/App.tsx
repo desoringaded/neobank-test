@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Coffee, Download, Plus, RotateCcw, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Coffee, Download, Layers3, Plus, RotateCcw, Shield, Wallet, X } from 'lucide-react'
 import { accounts, formatCompact, formatMoney, initialLedger, parseAmount, recipients, bloomLevel, type Account, type AccountId, type Entry, type Ledger, type Operation, type Screen } from './bank'
 import { FlowerScene, type SceneEvent } from './Terrarium'
 import { flowerUrl } from './model'
@@ -11,7 +11,8 @@ const operationInfo = {
 
 type Receipt = { id: number; type: Operation; amount: number; growth: number }
 type Commit = { type: Operation; amount: number; recipient: (typeof recipients)[number] }
-const carouselAccounts = [accounts[2], accounts[0], accounts[1]]
+const defaultAccount: AccountId = 'savings'
+const accountIcons = { daily: Wallet, savings: Layers3, reserve: Shield }
 
 function AccountSelector({ account, choose }: { account: Account; choose: (id: AccountId) => void }) {
   return <label className="account-selector">
@@ -67,13 +68,16 @@ function AccountCarousel({ account, ledger, choose }: { account: Account; ledger
   }
 
   return <div className="account-carousel" ref={track} onScroll={onScroll} role="group" aria-label="Мои счета">
-    {carouselAccounts.map(item => <button key={item.id} type="button" value={item.id} aria-pressed={account.id === item.id} className="account-card" onClick={() => {
-      window.clearTimeout(settle.current)
-      choose(item.id)
-    }}>
-      <span className="account-card-head"><span>{item.name}</span><span>•• {item.digits}</span></span>
-      <strong className="account-card-balance">{formatMoney(ledger[item.id].balance)}</strong>
-    </button>)}
+    {accounts.map(item => {
+      const Icon = accountIcons[item.id]
+      return <button key={item.id} type="button" value={item.id} aria-pressed={account.id === item.id} className="account-card" onClick={() => {
+        window.clearTimeout(settle.current)
+        choose(item.id)
+      }}>
+        <span className="account-card-head"><Icon size={17} strokeWidth={1.65} aria-hidden="true" /><span>{item.name}</span><span>•• {item.digits}</span></span>
+        <strong className="account-card-balance">{formatMoney(ledger[item.id].balance)}</strong>
+      </button>
+    })}
   </div>
 }
 
@@ -175,7 +179,7 @@ function Phone({ account, choose, ledger, screen, navigate, confirm, receipt, sc
   useEffect(() => { setShowAll(false) }, [account.id])
 
   return <Device operation={!isHome}>
-    <div className="bank-scroll bank-home" inert={!isHome}>
+    <div className="bank-scroll bank-home" data-active-account={account.id} inert={!isHome}>
       <div className="bank-scene">
         <FlowerScene account={account.id} level={bloomLevel(data.balance)} focus={!isHome} event={sceneEvent} label={account.garden} interactive={isHome} />
         <div className="flower-actions" ref={actionGroup}>
@@ -224,7 +228,7 @@ function getView() { return new URLSearchParams(window.location.search).get('vie
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('home')
-  const [selected, setSelected] = useState<AccountId>('daily')
+  const [selected, setSelected] = useState<AccountId>(defaultAccount)
   const [ledger, setLedger] = useState(initialLedger)
   const [isStudio, setStudio] = useState(getView)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
@@ -254,7 +258,7 @@ export function App() {
   }
   function reset() {
     setLedger(initialLedger())
-    setSelected('daily')
+    setSelected(defaultAccount)
     navigate('home')
   }
   function confirm({ type, amount, recipient }: Commit) {

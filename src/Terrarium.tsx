@@ -15,16 +15,41 @@ type FlowerProps = {
 }
 
 function makeLighting(scene: T.Scene) {
-  scene.add(new T.HemisphereLight('#edf2ff', '#383451', 1.18))
-  const key = new T.DirectionalLight('#fff5eb', 2.65)
+  scene.add(new T.HemisphereLight('#eee2ff', '#321d4f', 1.06))
+  const key = new T.DirectionalLight('#f6e1ff', 2.68)
   key.position.set(-3, 5, 4)
   scene.add(key)
-  const fill = new T.DirectionalLight('#d2dcff', .70)
+  const fill = new T.DirectionalLight('#b7c7ff', .70)
   fill.position.set(3, 1, 4)
   scene.add(fill)
-  const rim = new T.DirectionalLight('#aebfff', 1.42)
+  const rim = new T.DirectionalLight('#b3a9ff', 1.58)
   rim.position.set(2.5, 4, -4)
   scene.add(rim)
+}
+
+function styleFlower(scene: T.Object3D, anisotropy: number) {
+  const materials = new Set<T.MeshStandardMaterial>()
+  scene.traverse(node => {
+    if (!(node instanceof T.Mesh) || !(node.material instanceof T.MeshStandardMaterial)) return
+    materials.add(node.material)
+  })
+  for (const material of materials) {
+    for (const texture of [material.map, material.normalMap]) {
+      if (texture) texture.anisotropy = anisotropy
+    }
+    const isStem = material.name.toLowerCase().includes('stem')
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float grazing = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.25);
+        vec3 reflection = mix(vec3(0.22, 0.28, 0.67), vec3(0.54, 0.23, 0.72), clamp(normal.x * 0.7 + 0.5, 0.0, 1.0));
+        ${isStem
+          ? 'outgoingLight = outgoingLight * 0.22 + vec3(0.105, 0.056, 0.28) * (0.62 + grazing * 1.8);'
+          : 'outgoingLight = outgoingLight * vec3(1.36, 0.65, 1.30) + reflection * grazing * 0.74;'}
+        #include <opaque_fragment>
+      `)
+    }
+    material.customProgramCacheKey = () => isStem ? 'garden-stem' : 'garden-petals'
+  }
 }
 
 function disposeScene(scene: T.Object3D) {
@@ -49,7 +74,7 @@ function disposeScene(scene: T.Object3D) {
 }
 
 function openingAt(level: number, studio: boolean) {
-  return studio ? level / 7 : .42 + .58 * level / 7
+  return studio ? level / 7 : .60 + .40 * level / 7
 }
 
 export function FlowerScene({ account, level, label, focus = false, event, studio = false, interactive = false }: FlowerProps) {
@@ -102,7 +127,7 @@ export function FlowerScene({ account, level, label, focus = false, event, studi
     renderer.toneMapping = T.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.04
     renderer.setClearColor(0, 0)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio * 1.35, 2.6))
     canvas.setAttribute('aria-hidden', 'true')
     element.appendChild(canvas)
 
@@ -121,6 +146,8 @@ export function FlowerScene({ account, level, label, focus = false, event, studi
       turntable.add(model.scene)
       makeLighting(scene)
 
+      styleFlower(model.scene, Math.min(renderer.capabilities.getMaxAnisotropy(), 8))
+
       model.setOpening(1)
       const bounds = new T.Box3().setFromObject(model.scene, true)
       const bloomBounds = new T.Box3().setFromObject(model.bloom, true)
@@ -131,7 +158,7 @@ export function FlowerScene({ account, level, label, focus = false, event, studi
       turntable.position.x = centerX
       model.scene.position.x -= centerX
       const lookAt = new T.Vector3()
-      const camera = new T.PerspectiveCamera(33, 1, .1, 40)
+      const camera = new T.PerspectiveCamera(24, 1, .1, 40)
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
       const petalPosition = model.petal.position.clone()
       const petalRotation = model.petal.quaternion.clone()
@@ -185,10 +212,13 @@ export function FlowerScene({ account, level, label, focus = false, event, studi
         model.setOpening(displayOpening)
 
         const zoom = still || current.studio ? 0 : current.focus ? .07 : activeEvent?.type === 'deposit' && progress < 2.6 ? Math.sin(Math.PI * progress / 2.6) * .095 : 0
-        const viewHeight = Math.max(height * 1.10, bloomWidth / camera.aspect * 1.14)
+        const viewHeight = current.studio
+          ? Math.max(height * 1.07, bloomWidth / camera.aspect * 1.12)
+          : Math.max(height * .89, bloomWidth / camera.aspect * 1.02)
         const distance = viewHeight / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))
-        camera.position.set(centerX, centerY + .17 + zoom * 1.35, distance * (1 - zoom))
-        lookAt.set(centerX, centerY + zoom * 1.25, 0)
+        const targetY = centerY + (current.studio ? 0 : Math.max(0, (height - viewHeight) / 2) + .12)
+        camera.position.set(centerX + distance * .10, targetY + distance * .135 + zoom * 1.35, distance * (1 - zoom))
+        lookAt.set(centerX, targetY + zoom * 1.25, 0)
         camera.lookAt(lookAt)
 
         const angle = T.MathUtils.degToRad(targetRotation)
@@ -233,7 +263,7 @@ export function FlowerScene({ account, level, label, focus = false, event, studi
     }
   }, [])
 
-  const posterScale = 1 + openingAt(level, studio) * .065
+  const posterScale = 1 + (openingAt(level, studio) - 1) * .15
   return <div className="flower-scene" data-account={account} data-renderer={rendererStatus} data-bloom-level={level} data-effect={event?.type ?? 'idle'}>
     <div ref={host} className="flower-canvas" role={canRotate ? 'group' : 'img'}
       aria-label={canRotate ? label + '. Поворот перетаскиванием или стрелками влево и вправо' : label}
