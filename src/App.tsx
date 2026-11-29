@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Coffee, Download, Layers3, Plus, RotateCcw, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Coffee, Download, Plus, RotateCcw, X } from 'lucide-react'
 import { accounts, formatCompact, formatMoney, initialLedger, parseAmount, recipients, bloomLevel, type Account, type AccountId, type Entry, type Ledger, type Operation, type Screen } from './bank'
 import { FlowerScene, type SceneEvent } from './Terrarium'
 import { flowerUrl } from './model'
@@ -11,6 +11,7 @@ const operationInfo = {
 
 type Receipt = { id: number; type: Operation; amount: number; growth: number }
 type Commit = { type: Operation; amount: number; recipient: (typeof recipients)[number] }
+const carouselAccounts = [accounts[2], accounts[0], accounts[1]]
 
 function AccountSelector({ account, choose }: { account: Account; choose: (id: AccountId) => void }) {
   return <label className="account-selector">
@@ -20,6 +21,60 @@ function AccountSelector({ account, choose }: { account: Account; choose: (id: A
       {accounts.map(item => <option value={item.id} key={item.id}>{item.name} ·· {item.digits}</option>)}
     </select>
   </label>
+}
+
+function AccountCarousel({ account, ledger, choose }: { account: Account; ledger: Ledger; choose: (id: AccountId) => void }) {
+  const track = useRef<HTMLDivElement>(null)
+  const selected = useRef(account.id)
+  const settle = useRef(0)
+  const chooseAccount = useRef(choose)
+  chooseAccount.current = choose
+  selected.current = account.id
+
+  function centerTrack(behavior: ScrollBehavior) {
+    const element = track.current!
+    const card = element.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!
+    const left = card.offsetLeft - (element.clientWidth - card.offsetWidth) / 2
+    if (Math.abs(left - element.scrollLeft) > 1) element.scrollTo({ left, behavior })
+  }
+
+  useLayoutEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    centerTrack(prefersReducedMotion ? 'instant' : 'smooth')
+  }, [account.id])
+
+  useLayoutEffect(() => {
+    centerTrack('instant')
+    const observer = new ResizeObserver(() => centerTrack('instant'))
+    observer.observe(track.current!)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(settle.current)
+    }
+  }, [])
+
+  function onScroll() {
+    window.clearTimeout(settle.current)
+    settle.current = window.setTimeout(() => {
+      const element = track.current!
+      const center = element.scrollLeft + element.clientWidth / 2
+      const cards = Array.from(element.querySelectorAll('button'))
+      const distance = (card: HTMLButtonElement) => Math.abs(card.offsetLeft + card.offsetWidth / 2 - center)
+      const nearest = cards.reduce((closest, card) => distance(card) < distance(closest) ? card : closest)
+      const id = nearest.value as AccountId
+      if (id !== selected.current) chooseAccount.current(id)
+    }, 140)
+  }
+
+  return <div className="account-carousel" ref={track} onScroll={onScroll} role="group" aria-label="Мои счета">
+    {carouselAccounts.map(item => <button key={item.id} type="button" value={item.id} aria-pressed={account.id === item.id} className="account-card" onClick={() => {
+      window.clearTimeout(settle.current)
+      choose(item.id)
+    }}>
+      <span className="account-card-head"><span>{item.name}</span><span>•• {item.digits}</span></span>
+      <strong className="account-card-balance">{formatMoney(ledger[item.id].balance)}</strong>
+    </button>)}
+  </div>
 }
 
 function Device({ children, operation = false }: { children: ReactNode; operation?: boolean }) {
@@ -52,7 +107,10 @@ function ActivityRow({ item }: { item: Entry }) {
 
 function ActionButton({ operation, onClick }: { operation: Operation; onClick: () => void }) {
   const Icon = operation === 'deposit' ? Plus : ArrowUpRight
-  return <button type="button" className="bank-action glass" onClick={onClick}><Icon size={17} strokeWidth={1.9} />{operationInfo[operation].action}</button>
+  return <button type="button" className={'flower-action flower-action-' + operation} onClick={onClick}>
+    <span className="flower-action-icon"><Icon size={21} strokeWidth={1.65} aria-hidden="true" /></span>
+    <span>{operationInfo[operation].action}</span>
+  </button>
 }
 
 function OperationForm({ operation, account, balance, close, confirm }: { operation: Operation; account: Account; balance: number; close: () => void; confirm: (commit: Commit) => void }) {
@@ -98,50 +156,45 @@ function OperationForm({ operation, account, balance, close, confirm }: { operat
   </form>
 }
 
-function Phone({ account, choose, data, screen, navigate, confirm, receipt, sceneEvent, clearReceipt, openStudio, reset }: {
-  account: Account; choose: (id: AccountId) => void; data: Ledger[AccountId]; screen: Screen; navigate: (screen: Screen) => void; confirm: (commit: Commit) => void; receipt: Receipt | null; sceneEvent: SceneEvent | null; clearReceipt: () => void; openStudio: () => void; reset: () => void
+function Phone({ account, choose, ledger, screen, navigate, confirm, receipt, sceneEvent, clearReceipt, reset }: {
+  account: Account; choose: (id: AccountId) => void; ledger: Ledger; screen: Screen; navigate: (screen: Screen) => void; confirm: (commit: Commit) => void; receipt: Receipt | null; sceneEvent: SceneEvent | null; clearReceipt: () => void; reset: () => void
 }) {
+  const data = ledger[account.id]
   const [showAll, setShowAll] = useState(false)
-  const homeHeading = useRef<HTMLDivElement>(null)
-  const wasOperation = useRef(false)
+  const actionGroup = useRef<HTMLDivElement>(null)
+  const previousScreen = useRef<Screen>('home')
   const isHome = screen === 'home'
-  const [rubles, fraction] = formatMoney(data.balance).split(',')
-  const numberSize = rubles.replace(/\s/g, '').length
 
   useEffect(() => {
-    if (isHome && wasOperation.current) homeHeading.current?.focus({ preventScroll: true })
-    wasOperation.current = !isHome
-  }, [isHome])
+    if (screen === 'home' && previousScreen.current !== 'home') {
+      actionGroup.current?.querySelector<HTMLButtonElement>('.flower-action-' + previousScreen.current)?.focus({ preventScroll: true })
+    }
+    previousScreen.current = screen
+  }, [screen])
 
   useEffect(() => { setShowAll(false) }, [account.id])
 
   return <Device operation={!isHome}>
-    <div className="bank-scroll">
-      <div className="bank-home" inert={!isHome}>
-        <div className="balance glass" ref={homeHeading} tabIndex={-1}>
-          <strong className={numberSize >= 7 ? 'balance-value balance-value-compact' : 'balance-value'} aria-label={'Баланс ' + formatMoney(data.balance)}>{rubles}<small>,{fraction}</small></strong>
-          <AccountSelector account={account} choose={choose} />
-        </div>
-      </div>
+    <div className="bank-scroll bank-home" inert={!isHome}>
       <div className="bank-scene">
-        <FlowerScene account={account.id} level={bloomLevel(data.balance)} focus={!isHome} event={sceneEvent} role="img" aria-label={account.garden} />
-        {receipt && <div className="receipt" key={receipt.id} role="status"><span className="receipt-icon"><Check size={16} /></span><div><strong>{operationInfo[receipt.type].done}</strong><small>{operationInfo[receipt.type].direction}{formatMoney(receipt.amount)}{receipt.growth > 0 ? ' · Бутон раскрылся' : ''}</small></div><button className="icon-button" aria-label="Скрыть уведомление" onClick={clearReceipt}><X size={14} /></button></div>}
-      </div>
-      <div className="bank-bottom" inert={!isHome}>
-        <div className="bank-actions">
+        <FlowerScene account={account.id} level={bloomLevel(data.balance)} focus={!isHome} event={sceneEvent} label={account.garden} interactive={isHome} />
+        <div className="flower-actions" ref={actionGroup}>
           <ActionButton operation="deposit" onClick={() => navigate('deposit')} />
           <ActionButton operation="transfer" onClick={() => navigate('transfer')} />
         </div>
+        {receipt && <div className="receipt" key={receipt.id} role="status"><span className="receipt-icon"><Check size={16} /></span><div><strong>{operationInfo[receipt.type].done}</strong><small>{operationInfo[receipt.type].direction}{formatMoney(receipt.amount)}{receipt.growth > 0 ? ' · Бутон раскрылся' : ''}</small></div><button className="icon-button" aria-label="Скрыть уведомление" onClick={clearReceipt}><X size={14} /></button></div>}
+      </div>
+      <AccountCarousel account={account} ledger={ledger} choose={choose} />
+      <div className="bank-bottom" inert={!isHome}>
         <section className="activity" aria-label="Последние операции">
           <div className="activity-head">
             <h2>История</h2>
             <div className="activity-actions">
               <button type="button" aria-label="Сбросить демо" title="Сбросить демо" onClick={reset}><RotateCcw size={14} /></button>
-              <button type="button" aria-label="3D-объект" title="3D-объект" onClick={openStudio}><Layers3 size={15} /></button>
-              {data.activity.length > 1 && <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} aria-label={showAll ? 'Свернуть историю' : 'Показать все операции'}>{showAll ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>}
+              {data.activity.length > 2 && <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} aria-label={showAll ? 'Свернуть историю' : 'Показать все операции'}>{showAll ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>}
             </div>
           </div>
-          <ul>{data.activity.slice(0, showAll ? undefined : 1).map(item => <ActivityRow key={item.id} item={item} />)}</ul>
+          <ul>{data.activity.slice(0, showAll ? undefined : 2).map(item => <ActivityRow key={item.id} item={item} />)}</ul>
         </section>
       </div>
     </div>
@@ -150,10 +203,6 @@ function Phone({ account, choose, data, screen, navigate, confirm, receipt, scen
 }
 
 function Studio({ account, choose, close }: { account: Account; choose: (id: AccountId) => void; close: () => void }) {
-  const [level, setLevel] = useState(7)
-  const [rotation, setRotation] = useState(0)
-  const [webgl, setWebGL] = useState<boolean | null>(null)
-
   return <Device>
     <div className="bank-scroll studio">
       <div className="bank-header">
@@ -162,12 +211,9 @@ function Studio({ account, choose, close }: { account: Account; choose: (id: Acc
         <AccountSelector account={account} choose={choose} />
       </div>
       <div className="studio-object">
-        <FlowerScene account={account.id} level={level} studio rotation={rotation} notifyWebGL={setWebGL} role="img" aria-label={account.garden} />
+        <FlowerScene account={account.id} level={7} studio label={account.garden} interactive />
       </div>
       <div className="studio-controls">
-        <label className="range-field">Раскрытие бутона <span>{Math.round(level / 7 * 100)}%</span><input disabled={webgl === false} type="range" min="0" max="7" value={level} onChange={event => setLevel(Number(event.target.value))} /></label>
-        <label className="range-field">Поворот <span>{rotation}°</span><input disabled={webgl === false} type="range" min="-180" max="180" value={rotation} onChange={event => setRotation(Number(event.target.value))} /></label>
-        {webgl === false && <p className="download-status">Поворот и раскрытие доступны с WebGL.</p>}
         <a className="bank-action glass" href={flowerUrl} download="garden-flower.glb"><Download size={16} />Скачать GLB</a>
       </div>
     </div>
@@ -250,5 +296,5 @@ export function App() {
   }, [receipt])
 
   if (isStudio) return <Studio account={account} choose={choose} close={() => changeView(false)} />
-  return <Phone account={account} choose={choose} data={ledger[selected]} screen={screen} navigate={navigate} confirm={confirm} receipt={receipt} sceneEvent={sceneEvent} clearReceipt={() => setReceipt(null)} reset={reset} openStudio={() => changeView(true)} />
+  return <Phone account={account} choose={choose} ledger={ledger} screen={screen} navigate={navigate} confirm={confirm} receipt={receipt} sceneEvent={sceneEvent} clearReceipt={() => setReceipt(null)} reset={reset} />
 }

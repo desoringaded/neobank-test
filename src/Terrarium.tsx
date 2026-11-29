@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import * as T from 'three'
 import type { AccountId, Operation } from './bank'
 import { flowerPreviewUrl, loadFlower } from './model'
 
 export type SceneEvent = { type: Operation; sequence: number; before: number; after: number }
-type FlowerProps = ComponentPropsWithoutRef<'div'> & {
+type FlowerProps = {
   account: AccountId
   level: number
+  label: string
   focus?: boolean
   event?: SceneEvent | null
   studio?: boolean
-  rotation?: number
-  notifyWebGL?: (available: boolean) => void
+  interactive?: boolean
 }
 
 function makeLighting(scene: T.Scene) {
@@ -52,15 +52,36 @@ function openingAt(level: number, studio: boolean) {
   return studio ? level / 7 : .42 + .58 * level / 7
 }
 
-export function FlowerScene({ account, level, focus = false, event, studio = false, rotation = 0, notifyWebGL, className, ...props }: FlowerProps) {
+export function FlowerScene({ account, level, label, focus = false, event, studio = false, interactive = false }: FlowerProps) {
   const host = useRef<HTMLDivElement>(null)
-  const state = useRef({ account, level, focus, event, studio, rotation })
-  state.current = { account, level, focus, event, studio, rotation }
+  const state = useRef({ level, focus, event, studio, interactive })
+  state.current = { level, focus, event, studio, interactive }
+  const rotation = useRef(0)
+  const drag = useRef<{ id: number; x: number; angle: number } | null>(null)
+  const [dragging, setDragging] = useState(false)
   const [rendererStatus, setRendererStatus] = useState<'loading' | 'ready' | 'fallback'>('loading')
+  const canRotate = interactive && rendererStatus === 'ready'
 
-  useEffect(() => {
-    if (rendererStatus !== 'loading') notifyWebGL?.(rendererStatus === 'ready')
-  }, [rendererStatus, notifyWebGL])
+  useEffect(() => { rotation.current = 0 }, [account])
+
+  function startDrag(pointer: ReactPointerEvent<HTMLDivElement>) {
+    if (!canRotate || !pointer.isPrimary || pointer.button !== 0) return
+    pointer.currentTarget.setPointerCapture(pointer.pointerId)
+    drag.current = { id: pointer.pointerId, x: pointer.clientX, angle: rotation.current }
+    setDragging(true)
+  }
+
+  function moveDrag(pointer: ReactPointerEvent<HTMLDivElement>) {
+    const start = drag.current
+    if (start?.id !== pointer.pointerId) return
+    rotation.current = start.angle + (pointer.clientX - start.x) * .52
+  }
+
+  function endDrag(pointer: ReactPointerEvent<HTMLDivElement>) {
+    if (drag.current?.id !== pointer.pointerId) return
+    drag.current = null
+    setDragging(false)
+  }
 
   useEffect(() => {
     const element = host.current!
@@ -107,15 +128,17 @@ export function FlowerScene({ account, level, focus = false, event, studio = fal
       const centerX = bloomBounds.getCenter(new T.Vector3()).x
       const centerY = (bounds.max.y + bounds.min.y) / 2
       const bloomWidth = bloomBounds.max.x - bloomBounds.min.x
+      turntable.position.x = centerX
+      model.scene.position.x -= centerX
       const lookAt = new T.Vector3()
       const camera = new T.PerspectiveCamera(33, 1, .1, 40)
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-      const pointer = new T.Vector2()
       const petalPosition = model.petal.position.clone()
       const petalRotation = model.petal.quaternion.clone()
       const petalScale = model.petal.scale.clone()
       let frame = 0, previous = 0, width = 0, viewportHeight = 0
       let previousState: typeof state.current | null = null
+      let previousRotation = 0
       let displayOpening = openingAt(state.current.level, state.current.studio)
       let activeEvent = state.current.event
       let effectStart = performance.now()
@@ -132,15 +155,8 @@ export function FlowerScene({ account, level, focus = false, event, studio = fal
       observer.observe(element)
       resize()
 
-      const move = (pointerEvent: PointerEvent) => {
-        const rect = element.getBoundingClientRect()
-        pointer.set((pointerEvent.clientX - rect.left) / rect.width * 2 - 1, (pointerEvent.clientY - rect.top) / rect.height * 2 - 1)
-      }
-      const leave = () => pointer.set(0, 0)
       const lose = (contextEvent: Event) => { contextEvent.preventDefault(); setRendererStatus('fallback') }
       const restore = () => { previousState = null; setRendererStatus('ready') }
-      element.addEventListener('pointermove', move)
-      element.addEventListener('pointerleave', leave)
       canvas.addEventListener('webglcontextlost', lose)
       canvas.addEventListener('webglcontextrestored', restore)
 
@@ -149,10 +165,12 @@ export function FlowerScene({ account, level, focus = false, event, studio = fal
         if (!width || !viewportHeight || now - previous < 28 || document.hidden || renderer.getContext().isContextLost()) return
         const current = state.current
         const still = reducedMotion.matches
-        if (still && previousState === current) return
+        const targetRotation = current.interactive ? rotation.current : 0
+        if (still && previousState === current && previousRotation === targetRotation) return
         const delta = Math.min((now - previous) / 1000, .06)
         const firstFrame = previousState === null
         previousState = current
+        previousRotation = targetRotation
         previous = now
         if (current.event !== activeEvent) {
           activeEvent = current.event
@@ -169,13 +187,12 @@ export function FlowerScene({ account, level, focus = false, event, studio = fal
         const zoom = still || current.studio ? 0 : current.focus ? .07 : activeEvent?.type === 'deposit' && progress < 2.6 ? Math.sin(Math.PI * progress / 2.6) * .095 : 0
         const viewHeight = Math.max(height * 1.10, bloomWidth / camera.aspect * 1.14)
         const distance = viewHeight / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))
-        const cameraX = centerX + (still ? 0 : pointer.x * .14)
-        camera.position.set(cameraX, centerY + .17 + zoom * 1.35, distance * (1 - zoom))
+        camera.position.set(centerX, centerY + .17 + zoom * 1.35, distance * (1 - zoom))
         lookAt.set(centerX, centerY + zoom * 1.25, 0)
         camera.lookAt(lookAt)
 
-        const angle = T.MathUtils.degToRad(current.rotation) + (still ? 0 : Math.sin(now / 2350) * .028)
-        turntable.rotation.y = still || firstFrame ? angle : T.MathUtils.damp(turntable.rotation.y, angle, 6, delta)
+        const angle = T.MathUtils.degToRad(targetRotation)
+        turntable.rotation.y = still || firstFrame ? angle : T.MathUtils.damp(turntable.rotation.y, angle, 13, delta)
 
         model.petal.position.copy(petalPosition)
         model.petal.quaternion.copy(petalRotation)
@@ -197,8 +214,6 @@ export function FlowerScene({ account, level, focus = false, event, studio = fal
       releaseScene = () => {
         cancelAnimationFrame(frame)
         observer.disconnect()
-        element.removeEventListener('pointermove', move)
-        element.removeEventListener('pointerleave', leave)
         canvas.removeEventListener('webglcontextlost', lose)
         canvas.removeEventListener('webglcontextrestored', restore)
         model.mixer.stopAllAction()
@@ -219,8 +234,18 @@ export function FlowerScene({ account, level, focus = false, event, studio = fal
   }, [])
 
   const posterScale = 1 + openingAt(level, studio) * .065
-  return <div {...props} className={['flower-scene', className].filter(Boolean).join(' ')} data-account={account} data-renderer={rendererStatus} data-bloom-level={level} data-effect={event?.type ?? 'idle'}>
-    <div ref={host} className="flower-canvas" />
+  return <div className="flower-scene" data-account={account} data-renderer={rendererStatus} data-bloom-level={level} data-effect={event?.type ?? 'idle'}>
+    <div ref={host} className="flower-canvas" role={canRotate ? 'group' : 'img'}
+      aria-label={canRotate ? label + '. Поворот перетаскиванием или стрелками влево и вправо' : label}
+      tabIndex={canRotate ? 0 : undefined} data-dragging={dragging || undefined}
+      onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
+      onPointerCancel={endDrag} onLostPointerCapture={endDrag}
+      onKeyDown={key => {
+        if (!canRotate || (key.key !== 'ArrowLeft' && key.key !== 'ArrowRight')) return
+        key.preventDefault()
+        rotation.current += key.key === 'ArrowRight' ? 15 : -15
+      }}
+    />
     {rendererStatus !== 'ready' && <img src={flowerPreviewUrl} alt="" aria-hidden="true" className={['flower-poster', focus && 'poster-focus', event?.type === 'deposit' && 'poster-grow'].filter(Boolean).join(' ')} key={event?.sequence ?? 'idle'} style={{ '--bloom-scale': posterScale } as CSSProperties} />}
     {rendererStatus === 'fallback' && event?.type === 'transfer' && <i className="poster-petal" key={event.sequence} aria-hidden="true" />}
   </div>
