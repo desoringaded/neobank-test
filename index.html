@@ -8,6 +8,7 @@
   <meta name="description" content="GARDEN — интерактивный прототип главного экрана необанка.">
   <link rel="icon" type="image/png" href="assets/flower.png">
   <link rel="preload" as="font" type="font/ttf" href="assets/onest.ttf" crossorigin>
+  <link rel="preload" as="image" href="assets/scenes/intro-poster.webp">
   <link rel="stylesheet" href="garden.css">
 </head>
 <body>
@@ -27,10 +28,9 @@
   <main class="stage" aria-label="GARDEN">
     <div class="device">
       <article class="screen" aria-label="Главный экран GARDEN">
-        <div class="scene" aria-hidden="true">
+        <div class="scene" data-state="loading" aria-hidden="true">
           <div class="poster"><div class="flower-glow"></div><div class="bloom"><img src="assets/flower.png" alt="" fetchpriority="high"></div></div>
-          <video muted playsinline preload="none"></video>
-          <video muted playsinline preload="none"></video>
+          <div class="intro-poster"></div>
         </div>
         <div class="status" aria-hidden="true"><b>9:41</b><span><img src="assets/cellular.svg" alt=""><img src="assets/wifi.svg" alt=""><img src="assets/battery.svg" alt=""></span></div>
         <div class="dashboard">

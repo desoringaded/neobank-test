@@ -10,15 +10,21 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffa8ce;outline-offse
 .device{width:450px;height:920px;position:absolute;transform:scale(var(--fit));isolation:isolate}
 .hardware{position:absolute;inset:0;width:450px;height:920px;pointer-events:none;z-index:4;user-select:none}
 .screen{position:absolute;inset:23px 24px;overflow:hidden;border-radius:62px;background:#06080d;isolation:isolate}
-.scene,.poster,.dashboard,.scene video{position:absolute;inset:0}
-.scene{overflow:hidden;pointer-events:none}
+.scene,.poster,.intro-poster,.dashboard,.scene video{position:absolute;inset:0}
+.scene{overflow:hidden;pointer-events:none;isolation:isolate;z-index:0}
 .poster{background:#06080d url("assets/gradient.png") left top/402px 752px no-repeat}
+.scene:not([data-state="static"]) .poster{visibility:hidden}
+.intro-poster{background:#06080d url("assets/scenes/intro-poster.webp") center/cover no-repeat;visibility:hidden}
+.scene[data-state="loading"] .intro-poster,.scene[data-state="intro"] .intro-poster{visibility:visible}
 .flower-glow,.bloom{position:absolute;top:173px;left:15px;width:372px;height:372px}
 .flower-glow{background:url("assets/flower.png") center/137.63% no-repeat;filter:brightness(0) invert(1) blur(27.5px);mix-blend-mode:overlay;opacity:.94}
 .bloom{overflow:hidden}
 .bloom img{width:137.63%;position:absolute;top:-18.82%;left:-18.82%}
-.scene video{height:100%;width:100%;object-fit:cover;opacity:0;transition:opacity .52s ease-in-out}
-.scene video.show{opacity:1}
+.scene video{height:100%;width:100%;object-fit:cover;opacity:0;object-position:center}
+.scene video.scene-underlay{opacity:1;z-index:1}
+.scene video.scene-current{opacity:1;z-index:2}
+.scene video.scene-blend{animation:scene-reveal 135ms ease-out both}
+@keyframes scene-reveal{from{opacity:0}to{opacity:1}}
 .status{position:absolute;top:21px;left:0;right:0;height:22px;display:flex;justify-content:space-between;align-items:center;padding:0 36px 0 56px;pointer-events:none}
 .status b{font:600 17px/22px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
 .status span{display:flex;align-items:center;gap:6px}
@@ -76,8 +82,48 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 .sheet .primary{width:100%;min-height:46px;border-radius:24px;background:#f4e9f0;color:#21101b;font-weight:550;margin-top:10px}
 .qr-image{border-radius:14px;display:block;width:178px;margin:12px auto 20px}
 
+.dashboard {
+  transition: opacity 320ms ease, translate 500ms cubic-bezier(.22, 1, .36, 1);
+}
+.screen[data-view="transfer"] .dashboard {
+  opacity: 0;
+  translate: 0 12px;
+  transition-duration: 190ms, 400ms;
+}
+.transfer-overlay {
+  background: linear-gradient(180deg, transparent 44%, #18081230 64%, #08050be8 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation-duration: 400ms;
+}
+.transfer-overlay .sheet {
+  background: linear-gradient(150deg, #291321eb, #110d15f5);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: transfer-sheet-in 460ms cubic-bezier(.22, 1, .36, 1) 120ms both;
+}
+.transfer-overlay.transfer-leaving {
+  pointer-events: none;
+  animation: transfer-overlay-out 320ms ease both;
+}
+.transfer-leaving .sheet {
+  animation: transfer-sheet-out 300ms ease both;
+}
+@keyframes transfer-sheet-in {
+  from { opacity: 0; translate: 0 42px; }
+  to { opacity: 1; translate: none; }
+}
+@keyframes transfer-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes transfer-sheet-out {
+  from { translate: none; }
+  to { translate: 0 30px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .device, .poster, .status, .profile, .bell, .account, .balance,
+  .device, .intro-poster, .status, .profile, .bell, .account, .balance,
   .bloom, .flower-glow, .actions button, .offer, .dock {
     --enter-x: 0px;
     --enter-y: 0px;
@@ -93,7 +139,7 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
     --enter-duration: 520ms;
   }
 
-  .poster { --enter-duration: 800ms; }
+  .intro-poster { --enter-duration: 800ms; }
   .status { --enter-y: -10px; --enter-delay: 130ms; }
   .profile { --enter-x: -30px; --enter-delay: 190ms; }
   .bell { --enter-x: 30px; --enter-delay: 190ms; }
@@ -129,3 +175,4 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 @keyframes appear{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{transform:translateY(18px);opacity:.6}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-motion:reduce){.transfer-overlay .sheet{animation-delay:0ms}}

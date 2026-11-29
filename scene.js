@@ -1,59 +1,208 @@
-// The poster stays underneath both players until the first clip has a decoded frame.
-export function createScene(container) {
-  const players = [...container.querySelectorAll('video')];
-  let visible = null;
-  let queue = Promise.resolve();
-  let generation = 0;
+const HAVE_METADATA = 1;
+const HAVE_CURRENT_DATA = 2;
 
-  async function switchClip(src, loop, ticket) {
-    if (ticket !== generation) return;
-    const next = players.find(player => player !== visible);
-    const previous = visible;
-    if (src) {
-      next.loop = loop;
-      next.muted = true;
-      next.src = src;
-      let timer;
-      try {
-        await Promise.race([
-          (async () => {
-            await next.play();
-            if (next.requestVideoFrameCallback) {
-              await new Promise(resolve => next.requestVideoFrameCallback(resolve));
-            }
-          })(),
-          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Video readiness timeout')), 8000); })
-        ]);
-      } catch (error) {
-        next.pause();
-        next.removeAttribute('src');
-        next.load();
-        throw error;
-      } finally {
-        clearTimeout(timer);
-      }
-      if (ticket !== generation) { next.pause(); return; }
-      next.style.zIndex = '2';
-      next.classList.add('show');
+function mediaReady(video, predicate, signal) {
+  signal.throwIfAborted();
+  if (video.error) return Promise.reject(video.error);
+  if (predicate()) return Promise.resolve();
+
+  return new Promise((resolve, reject) => {
+    const events = ['loadedmetadata', 'loadeddata', 'canplay', 'seeked'];
+    const timeout = setTimeout(() => finish(new Error('Scene video took too long to load')), 9000);
+    function check() {
+      if (predicate()) finish();
     }
-    if (previous) {
-      previous.style.zIndex = '1';
-      if (!src) previous.classList.remove('show');
+    function aborted() { finish(signal.reason); }
+    function failed() { finish(video.error || new Error('Scene video could not be decoded')); }
+    function finish(error) {
+      clearTimeout(timeout);
+      events.forEach(event => video.removeEventListener(event, check));
+      video.removeEventListener('error', failed);
+      signal.removeEventListener('abort', aborted);
+      if (error) reject(error);
+      else resolve();
     }
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    await new Promise(resolve => setTimeout(resolve, reduced ? 16 : 550));
-    if (previous) {
-      previous.classList.remove('show');
-      previous.pause();
-      previous.removeAttribute('src');
-      previous.load();
+    events.forEach(event => video.addEventListener(event, check));
+    video.addEventListener('error', failed, { once: true });
+    signal.addEventListener('abort', aborted, { once: true });
+  });
+}
+
+/**
+ * Plays a graph of video states. A state can keep the previous clip's frame by
+ * omitting its asset. Routes express intent and may change while a clip loads.
+ */
+export class SceneController extends EventTarget {
+  #container;
+  #states;
+  #players = new Map();
+  #initial;
+  #route;
+  #state;
+  #player;
+  #request;
+  #pendingState;
+  #running = false;
+  #unavailable = false;
+  #reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  constructor(container, { states, initial, route }) {
+    super();
+    this.#container = container;
+    this.#states = states;
+    this.#initial = initial;
+    this.#route = route;
+
+    for (const state of Object.values(states)) {
+      if (!state.src || this.#players.has(state.src)) continue;
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.defaultMuted = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.src = state.src;
+      video.addEventListener('ended', () => {
+        if (video === this.#player) this.#advance();
+      });
+      video.addEventListener('error', () => {
+        if (video === this.#player) this.#fallback(video.error);
+      });
+      container.append(video);
+      this.#players.set(state.src, video);
     }
-    visible = src ? next : null;
   }
 
-  return function setScene(src, { loop = true } = {}) {
-    const ticket = ++generation;
-    queue = queue.catch(() => {}).then(() => switchClip(src, loop, ticket));
-    return queue;
-  };
+  start() { this.#advance(); }
+
+  setRoute(route) {
+    if (route === this.#route) return;
+    this.#route = route;
+    if (this.#unavailable) {
+      this.#publish('static', route);
+      return;
+    }
+    this.#updateRate();
+    if (this.#request && this.#next() !== this.#pendingState) this.#request.abort();
+    this.#advance();
+  }
+
+  #next() {
+    if (!this.#state) return this.#initial;
+    const state = this.#states[this.#state];
+    return state.routes?.[this.#route] ?? (this.#player?.ended ? state.after : undefined);
+  }
+
+  async #advance() {
+    if (this.#running || this.#unavailable) return;
+    this.#running = true;
+    try {
+      while (!this.#unavailable && (this.#pendingState = this.#next())) {
+        this.#request = new AbortController();
+        try {
+          await this.#enter(this.#pendingState, this.#request.signal);
+        } catch (error) {
+          if (!this.#request.signal.aborted) this.#fallback(error);
+          else if (!this.#unavailable && this.#player && !this.#player.ended && this.#states[this.#state]?.src) {
+            this.#play(this.#player);
+          }
+        } finally {
+          this.#request = null;
+        }
+      }
+    } finally {
+      this.#running = false;
+    }
+  }
+
+  async #enter(name, signal) {
+    const state = this.#states[name];
+    if (!state.src) {
+      this.#publish(name, state.view);
+      return;
+    }
+
+    const incoming = this.#players.get(state.src);
+    const outgoing = this.#player;
+    const previous = this.#states[this.#state];
+    const reversing = outgoing && previous.reverseTo === name;
+
+    let start = state.startFrom?.[this.#state] ?? 0;
+    if (reversing) {
+      outgoing.pause();
+      // The reverse asset contains the same 24 fps frames in opposite order.
+      // The last frame's timestamp is one frame before the media duration.
+      const { frameRate } = previous;
+      const lastFrame = Math.round(outgoing.duration * frameRate) - 1;
+      const currentFrame = Math.floor(outgoing.currentTime * frameRate);
+      start = Math.max(0, lastFrame - currentFrame) / frameRate;
+    }
+    await this.#prepare(incoming, start, signal);
+    signal.throwIfAborted();
+
+    for (const video of this.#players.values()) {
+      video.classList.remove('scene-current', 'scene-underlay', 'scene-blend');
+    }
+    if (outgoing && outgoing !== incoming) {
+      outgoing.pause();
+      if (state.blend && !reversing && !this.#reducedMotion.matches) {
+        outgoing.classList.add('scene-underlay');
+        incoming.classList.add('scene-blend');
+        incoming.addEventListener('animationend', () => {
+          if (this.#player === incoming) outgoing.classList.remove('scene-underlay');
+        }, { once: true, signal });
+      }
+    }
+    incoming.classList.add('scene-current');
+    incoming.loop = Boolean(state.loop);
+    this.#player = incoming;
+    this.#publish(name, state.view);
+    this.#updateRate();
+    this.#play(incoming);
+  }
+
+  async #prepare(video, start, signal) {
+    video.pause();
+    const hasFrame = () => video.readyState >= HAVE_CURRENT_DATA && !video.seeking;
+    if (!hasFrame()) {
+      // Safari can defer preload until play() is requested, even with preload=auto.
+      video.play().catch(() => {});
+      try {
+        await mediaReady(video, hasFrame, signal);
+      } finally {
+        video.pause();
+      }
+    }
+    if (video.readyState >= HAVE_METADATA && Math.abs(video.currentTime - start) > .001) {
+      video.currentTime = start;
+      await mediaReady(video, hasFrame, signal);
+    }
+  }
+
+  #updateRate() {
+    const state = this.#states[this.#state];
+    if (this.#player && state?.speedFor) {
+      this.#player.playbackRate = state.speedFor[this.#route] ?? 1;
+    }
+  }
+
+  #play(video) {
+    video.play().catch(error => {
+      if (this.#player === video && error.name !== 'AbortError') this.#fallback(error);
+    });
+  }
+
+  #fallback(error) {
+    if (this.#unavailable) return;
+    this.#unavailable = true;
+    this.#request?.abort();
+    this.#player?.pause();
+    this.#publish('static', this.#route);
+    this.dispatchEvent(new CustomEvent('sceneerror', { detail: error }));
+  }
+
+  #publish(state, view) {
+    this.#state = state;
+    this.#container.dataset.state = state;
+    this.dispatchEvent(new CustomEvent('statechange', { detail: { state, view } }));
+  }
 }

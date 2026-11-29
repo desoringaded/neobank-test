@@ -1,6 +1,30 @@
-import { createScene } from './scene.js';
+import { SceneController } from './scene.js';
 
-export const setScene = createScene(document.querySelector('.scene'));
+const clip = name => 'assets/scenes/' + name + '.mp4';
+
+const states = {
+  intro: {
+    src: clip('intro'), view: 'home', after: 'main-idle', speedFor: { transfer: 2.5 }
+  },
+  'main-idle': {
+    src: clip('main-idle'), view: 'home', loop: true, blend: true,
+    startFrom: { 'zoom-out': 7 },
+    routes: { transfer: 'zoom-in' }
+  },
+  'zoom-in': {
+    src: clip('zoom-in'), view: 'transfer', after: 'macro-idle', blend: true,
+    reverseTo: 'zoom-out', frameRate: 24, routes: { home: 'zoom-out' }
+  },
+  'macro-idle': {
+    // Without a separate clip this state keeps the last zoom-in frame.
+    // An independent looping clip would leave zoom-out to start at frame zero.
+    view: 'transfer', reverseTo: 'zoom-out', frameRate: 24, routes: { home: 'zoom-out' }
+  },
+  'zoom-out': {
+    src: clip('zoom-out'), view: 'home', after: 'main-idle',
+    reverseTo: 'zoom-in', frameRate: 24, routes: { transfer: 'zoom-in' }
+  }
+};
 
 function fitPhone() {
   const stage = document.querySelector('.stage');
@@ -11,12 +35,14 @@ function fitPhone() {
 fitPhone();
 new ResizeObserver(fitPhone).observe(document.querySelector('.stage'));
 
+const screen = document.querySelector('.screen');
 const overlay = document.querySelector('.overlay');
 const dashboard = document.querySelector('.dashboard');
 const content = document.querySelector('#sheet-content');
 const title = document.querySelector('#sheet-title');
 const closeButton = document.querySelector('.close');
 const balance = document.querySelector('#balance');
+const transferButton = document.querySelector('[data-open=transfer]');
 const titles = { cards: 'Карта GARDEN', profile: 'Профиль', notifications: 'Уведомления', topup: 'Пополнить', transfer: 'Перевести', qr: 'QR карты', staking: 'Стейкинг USDT', history: 'История' };
 const transactions = [];
 let cents = 1200032;
@@ -28,6 +54,11 @@ const row = (label, value) => '<div class="row"><span>' + label + '</span><stron
 function showPanel(key, trigger) {
   if (key === 'home') return;
   panel = key;
+  const isTransfer = key === 'transfer';
+  overlay.classList.toggle('transfer-overlay', isTransfer);
+  overlay.classList.remove('transfer-leaving');
+  overlay.inert = false;
+  screen.dataset.view = isTransfer ? 'transfer' : 'home';
   opener = trigger;
   title.textContent = titles[key];
   let html;
@@ -59,17 +90,85 @@ function showPanel(key, trigger) {
   dashboard.inert = true;
   closeButton.focus({ preventScroll: true });
 }
-function dismiss() {
-  overlay.hidden = true;
+function closePanel() {
+  if (panel === 'transfer') {
+    screen.dataset.view = 'home';
+    overlay.inert = true;
+    overlay.classList.add('transfer-leaving');
+  } else {
+    overlay.hidden = true;
+  }
+  panel = null;
   dashboard.inert = false;
   opener?.focus({ preventScroll: true });
 }
-document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.open, button)));
+
+overlay.addEventListener('animationend', event => {
+  if (event.animationName === 'transfer-overlay-out' && overlay.classList.contains('transfer-leaving')) {
+    overlay.hidden = true;
+    overlay.classList.remove('transfer-leaving', 'transfer-overlay');
+  }
+});
+
+function sceneRoute() {
+  return location.hash === '#transfer' ? 'transfer' : 'home';
+}
+
+const scene = new SceneController(document.querySelector('.scene'), {
+  states, initial: 'intro', route: sceneRoute()
+});
+
+function syncRoute() {
+  const route = sceneRoute();
+  if (route === 'transfer' && panel !== 'transfer') transferButton.setAttribute('aria-busy', 'true');
+  else transferButton.removeAttribute('aria-busy');
+  scene.setRoute(route);
+}
+
+scene.addEventListener('statechange', ({ detail: { view } }) => {
+  if (view === 'transfer' && sceneRoute() === 'transfer' && panel !== 'transfer') {
+    transferButton.removeAttribute('aria-busy');
+    showPanel('transfer', transferButton);
+  } else if (view === 'home' && panel === 'transfer') {
+    closePanel();
+  }
+});
+
+window.addEventListener('popstate', syncRoute);
+window.addEventListener('hashchange', syncRoute);
+scene.start();
+syncRoute();
+
+function dismiss() {
+  if (sceneRoute() === 'transfer') {
+    if (history.state?.gardenTransfer) {
+      history.back();
+    } else {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      syncRoute();
+    }
+    return;
+  }
+  if (panel && panel !== 'transfer') closePanel();
+}
+document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
+  if (button === transferButton) {
+    if (sceneRoute() !== 'transfer') {
+      history.pushState({ gardenTransfer: true }, '', '#transfer');
+      syncRoute();
+    }
+  } else if (sceneRoute() === 'home' && panel !== 'transfer') {
+    showPanel(button.dataset.open, button);
+  }
+}));
 closeButton.addEventListener('click', dismiss);
 overlay.addEventListener('click', event => { if (event.target === overlay) dismiss(); });
 document.addEventListener('keydown', event => {
-  if (overlay.hidden) return;
-  if (event.key === 'Escape') dismiss();
+  if (event.key === 'Escape' && (panel || sceneRoute() === 'transfer')) {
+    dismiss();
+    return;
+  }
+  if (overlay.hidden || overlay.inert) return;
   if (event.key !== 'Tab') return;
   const controls = [...overlay.querySelectorAll('button, input')];
   const first = controls[0], last = controls.at(-1);
