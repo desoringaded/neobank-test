@@ -256,9 +256,10 @@ const resultMark = `<svg class="result-petal" viewBox="0 0 152 134" aria-hidden=
 </svg>`;
 
 function operationAmount(entry, showSign = false) {
-  const sign = showSign ? (entry.amount > 0 ? '+' : '−') : '';
-  const number = sign + money(Math.abs(entry.amount));
-  const currency = unit(entry.currency);
+  const text = signed(entry);
+  const delimiter = text.lastIndexOf(' ');
+  const number = text.slice(0, delimiter).replace(/^[+−]/, sign => showSign ? sign : '');
+  const currency = text.slice(delimiter + 1);
   // Reserve room for the widest digits, sign, group separators and small currency.
   const width = (number.length * .63 + currency.length * .43 + .35).toFixed(2);
   return `<strong class="operation-amount result-amount" style="--amount-em:${width}">${number} <em>${currency}</em></strong>`;
@@ -292,23 +293,23 @@ function transferComplete(entry, animate) {
   </div>`;
 }
 
-function receiptView(entry) {
+function receiptView(entry, details) {
   const incoming = entry.amount > 0;
   // Older history entries have no source or destination account identifiers.
   const owner = entry.accountId || 'main';
   const from = entry.from || (!incoming ? owner : null);
   const to = entry.to || (incoming ? owner : null);
-  const source = from ? accountDescription(from) : entry.name;
-  const destination = to ? accountDescription(to) : entry.name;
+  const source = details?.source || (from ? accountDescription(from) : entry.name);
+  const destination = details?.destination || (to ? accountDescription(to) : entry.name);
   const date = operationDate(entry);
   const routePoint = (label, value, endpoint) => `<div class="receipt-point">
     <i aria-hidden="true">${icon(endpoint ? 'transfer-down' : 'transfer-up')}</i>
     <div><dt>${label}</dt><dd>${esc(value)}</dd></div></div>`;
   return title('Детали операции') + `
     <div class="receipt-hero">
-      <div class="receipt-meta"><span class="receipt-status">${icon('check')} Выполнено</span><time datetime="${esc(entry.date)}">${date}</time></div>
+      <div class="receipt-meta"><span class="receipt-status">${icon(details?.status && details.status !== 'Выполнено' ? 'history' : 'check')} ${esc(details?.status || 'Выполнено')}</span><time datetime="${esc(entry.date)}">${date}</time></div>
       ${operationAmount(entry, true)}
-      <p>${entryLabel(entry)}</p>
+      <p>${esc(details?.name || entryLabel(entry))}</p>
     </div>
     <section class="receipt-section" aria-labelledby="receipt-route">
       <h2 id="receipt-route">Маршрут</h2>
@@ -320,19 +321,55 @@ function receiptView(entry) {
     <section class="receipt-section" aria-labelledby="receipt-parameters">
       <h2 id="receipt-parameters">Параметры операции</h2>
       <div class="receipt-parameters">
-        ${entry.card ? line('Карта', esc(masked(entry.card))) : ''}
-        ${entry.detail ? line('Способ', esc(entry.detail)) : ''}
-        ${line('Комиссия', '0,00 ' + unit(entry.currency))}
+        ${details ? details.parameters.map(([label, value]) => line(esc(label), esc(value))).join('') + (details.extra || '') :
+          (entry.card ? line('Карта', esc(masked(entry.card))) : '') +
+          (entry.detail ? line('Способ', esc(entry.detail)) : '') + line('Комиссия', '0,00 ' + unit(entry.currency))}
       </div>
-    </section>`;
+    </section>${details?.actions || ''}`;
+}
+const periods = [['all','За всё время'], ['today','Сегодня'], ['week','7 дней'], ['month','30 дней'], ['custom','Выбрать даты']];
+const dateFields = { start:'С', end:'По' };
+const localDay = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+function historyDates({period, start, end}) {
+  return `<div class="history-dates"><label class="history-period">${icon('calendar')}<select aria-label="Период операций" data-history-period>
+    ${periods.map(([key, text]) => `<option value="${key}"${key === period ? ' selected' : ''}>${text}</option>`).join('')}</select></label>
+    ${period === 'custom' ? `<form data-history-dates class="history-date-range">
+      ${Object.entries(dateFields).map(([field, label]) => `<label>${label}<input type="date" name="${field}" value="${esc(field === 'start' ? start : end)}"></label>`).join('')}
+      <button class="history-apply" type="submit">Применить</button><button type="button" class="bank-link" data-history-reset>Сбросить</button>
+      <small role="status" class="history-date-error"></small></form>` : ''}</div>`;
+}
+function insidePeriod(entry, {period, start, end}) {
+  if (period === 'all') return true;
+  const date = localDay(new Date(entry.date));
+  if (period === 'custom') return (!start || date >= start) && (!end || date <= end);
+  const today = new Date();
+  const days = {today:0, week:6, month:29}[period];
+  const cutoff = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
+  return date >= localDay(cutoff) && date <= localDay(today);
 }
 let chosen = 'rose', filter = 'all', revealed = false;
 export function installBank() {
   const page=document.querySelector('.bank-page'), screen=document.querySelector('.screen'), dashboard=document.querySelector('.dashboard');
   const home=document.querySelector('.home-scroll');
   let route='', lastTrigger, unreadOnly = false;
+  let sheetContext = null;
+  let openingSheet = false;
+  let dates = { period:'all', start:'', end:'' };
+  function updateDates(next, focus) {
+    dates = next;
+    history.replaceState({ ...history.state, dates, filter }, '');
+    draw();
+    page.querySelector(focus)?.focus({ preventScroll:true });
+  }
+  const cryptoSheetRoutes = new Set(['hub','recent','more','send','receive','pick','recipient','address','people','amount','review','networks','own','link','request','exchange','bridge','link-view','help','explorer']);
+  const isSheet = path => {
+    const [section, step, , action] = path.split('/');
+    return (section === 'crypto' && (!step || cryptoSheetRoutes.has(step))) ||
+      (section === 'products' && (step === 'new' || step === 'opened' ||
+        (step === 'savings' && ['in','out'].includes(action)) || (step === 'stake' && action === 'close')));
+  };
   const shownResults = new Set();
-  const cryptoPages = installCrypto({ page, go, back });
+  const cryptoPages = installCrypto({ page, go, back, receiptView });
   const products = createProducts({ go, redraw: draw, selectAccount(id) {
     go('');
     document.dispatchEvent(new CustomEvent('garden:selectaccount', { detail: { id } }));
@@ -341,12 +378,29 @@ export function installBank() {
     if (next === route) return;
     const url=location.pathname+location.search+(next?'#'+next:'');
     const canGoBack = !replace || history.state?.gardenBank || history.state?.gardenPanel || history.state?.gardenTransfer;
-    history[replace?'replaceState':'pushState']({ gardenBank:!!canGoBack, fromIssue:route.startsWith('issued/') },'',url); sync();
+    const fromSheet = isSheet(route);
+    const depth = fromSheet ? Number(history.state?.bankSheetDepth || 0) : 0;
+    const hasOrigin = fromSheet ? depth > 0 : canGoBack;
+    const bankSheetDepth = isSheet(next) && hasOrigin ? depth + (!replace || !fromSheet ? 1 : 0) : 0;
+    history[replace?'replaceState':'pushState']({ gardenBank:!!canGoBack, bankSheetDepth, fromIssue:route.startsWith('issued/') },'',url);
+    sync();
   }
   function back() {
     if (route.startsWith('issued/') || (route.startsWith('card/') && history.state?.fromIssue)) go('products',true);
     else if(history.state?.gardenBank) history.back();
     else go('',true);
+  }
+  function closeFlow() {
+    const depth = Number(history.state?.bankSheetDepth || 0);
+    if (depth > 0) history.go(-depth);
+    else go('', true);
+  }
+  function mountSheet(markup) {
+    page.innerHTML = `<section class="bank-flow-sheet"${openingSheet ? ' data-enter' : ''} role="dialog" aria-modal="true" aria-label="${route.startsWith('crypto') ? 'Криптовалютные операции' : 'Операции с продуктом'}">
+      <div class="bank-flow-grip"><button type="button" class="sheet-handle" data-flow-close aria-label="Свернуть"></button>
+      <button type="button" class="close" data-flow-close aria-label="Закрыть">${icon('close')}</button></div>${markup}</section>`;
+    if (sheetContext) page.prepend(sheetContext);
+    openingSheet = false;
   }
   function dock() {
     return '<nav class="glass dock bank-dock" aria-label="Навигация">'+[['','home','Счёт'],['products','products','Продукты'],['history','history','История']].map(([key,id,label])=>'<button data-bank="'+key+'" '+(route.split('/')[0]===key?'aria-current="page"':'')+'>'+icon(id)+'<span>'+label+'</span></button>').join('')+'</nav>';
@@ -357,7 +411,9 @@ export function installBank() {
     const root=route==='products'||section==='history';
     let html='';
     if (section === 'crypto') {
-      page.innerHTML = cryptoPages.render(route);
+      const markup = cryptoPages.render(route);
+      if (isSheet(route)) mountSheet(markup);
+      else page.innerHTML = markup;
       return;
     } else if (section === 'products') {
       html = products.render(route);
@@ -404,11 +460,11 @@ export function installBank() {
     } else if(section==='history') {
       const account = Object.hasOwn(accounts, id) ? getAccount(id) : null;
       const ledger = account ? bank.entries.map(e => entryForAccount(e, id)).filter(Boolean) : bank.entries;
-      const entries = ledger.filter(e => filter === 'all' || (filter === 'in' ? entryDirection(e) > 0 : entryDirection(e) < 0));
-      html=title('История операций', false) + (account ? '<p class="history-account">' + accountDescription(id) + '</p>' : '') + '<div class="history-tabs">'+[['all','Все'],['out','Списания'],['in','Поступления']].map(([k,v])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+'</button>').join('')+'</div>';
+      const entries = ledger.filter(e => insidePeriod(e, dates) && (filter === 'all' || (filter === 'in' ? entryDirection(e) > 0 : entryDirection(e) < 0)));
+      html=title('История операций', false) + (account ? '<p class="history-account">' + accountDescription(id) + '</p>' : '') + '<div class="history-tabs">'+[['all','Все'],['out','Списания'],['in','Поступления']].map(([k,v])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+'</button>').join('')+'</div>' + historyDates(dates);
       let previous='';
       for(const e of entries){const d=day(e.date);if(d!==previous){html+='<h2>'+d+'</h2>';previous=d;}html+=entryRow(e);}
-      if(!entries.length)html+='<p class="bank-note">Операций пока нет.</p>';
+      if(!entries.length)html+='<p class="bank-note">' + (dates.period === 'all' && filter === 'all' ? 'Операций пока нет.' : 'За выбранный период операций нет.') + '</p>';
     } else if (section === 'profile') {
       html = id === 'edit' ? `${title('Изменить имя')}
         <form class="profile-form" novalidate>
@@ -431,17 +487,42 @@ export function installBank() {
       html = receiptView(e);
     } else {go('products',true);return;}
     const detailClass = section === 'transfer-complete' ? ' result-scroll' : section === 'receipt' ? ' receipt-scroll' : '';
-    page.innerHTML='<div class="bank-scroll'+detailClass+'">'+html+'</div>'+(root?dock():'');
+    const markup = '<div class="bank-scroll'+detailClass+'">'+html+'</div>'+(root?dock():'');
+    if (isSheet(route)) mountSheet(markup);
+    else page.innerHTML = markup;
   }
   function sync() {
     const hash=location.hash.slice(1);
     const next=hash==='cards'?'products':hash==='card-5312'?'card/5312':/^(products|crypto|choose|replace|close|card|issue|review|issued|details|receipt|history|profile|notifications|transfer-complete)(\/|$)/.test(hash)?hash:'';
-    if(!next){if(route){page.hidden=true;screen.classList.remove('bank-open');dashboard.inert=screen.matches('[data-view="transfer"],[data-view="returning"]');lastTrigger?.focus({preventScroll:true});}route='';return;}
+    if(!next){if(route){page.hidden=true;sheetContext=null;page.classList.remove('bank-flow');screen.classList.remove('bank-open');dashboard.inert=screen.matches('[data-view="transfer"],[data-view="returning"]');lastTrigger?.focus({preventScroll:true});}route='';return;}
     if(next===route)return;
     if(!route)lastTrigger=document.activeElement;
     if(next==='issue'&&route!=='review')chosen='rose';
-    if(next.startsWith('history')&&!route.startsWith('receipt/'))filter='all';
+    if (next === 'history' || next.startsWith('history/')) {
+      filter = history.state?.filter || 'all';
+      dates = history.state?.dates || { period:'all', start:'', end:'' };
+    }
     if (next === 'notifications' && !route.startsWith('receipt/') && !route.startsWith('card/')) unreadOnly = false;
+    openingSheet = isSheet(next) && !isSheet(route);
+    if (openingSheet) {
+      const previous = route && page.querySelector('.bank-scroll');
+      if (previous) {
+        sheetContext = document.createElement('div');
+        sheetContext.className = 'bank-flow-context';
+        sheetContext.inert = true;
+        sheetContext.setAttribute('aria-hidden', 'true');
+        const layer = sheetContext.attachShadow?.({ mode: 'closed' });
+        if (layer) {
+          document.querySelectorAll('link[rel=stylesheet]').forEach(link => layer.append(link.cloneNode()));
+          const snapshot = previous.cloneNode(true);
+          const scrollTop = previous.scrollTop;
+          snapshot.style.height = '100%';
+          layer.append(snapshot);
+          requestAnimationFrame(() => { snapshot.scrollTop = scrollTop; });
+        }
+      }
+    } else if (!isSheet(next)) sheetContext = null;
+    page.classList.toggle('bank-flow', isSheet(next));
     route=next;revealed=false;page.hidden=false;screen.classList.add('bank-open');dashboard.inert=true;
     draw(); (page.querySelector('#profile-name') || page.querySelector('h1'))?.focus({preventScroll:true});
   }
@@ -452,6 +533,11 @@ export function installBank() {
   page.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if (b.hasAttribute('data-product-action') && route.startsWith('products')) { products.handleClick(b); return; }
+    if (b.hasAttribute('data-flow-close')) {
+      if (!dragClosed || !b.matches('.sheet-handle')) closeFlow();
+      dragClosed = false;
+      return;
+    }
     if(b.hasAttribute('data-back')){back();return;}
     if (b.dataset.selectCard && route === 'choose') {
       bank.selectedCardId = b.dataset.selectCard;
@@ -495,11 +581,28 @@ export function installBank() {
       return;
     }
     if(b.dataset.tone){chosen=b.dataset.tone;draw();page.querySelector('[data-tone="'+chosen+'"]').focus();return;}
-    if(b.dataset.filter){filter=b.dataset.filter;draw();page.querySelector('[data-filter="'+filter+'"]').focus();return;}
+    if (b.hasAttribute('data-history-reset')) { updateDates({period:'all', start:'', end:''}, '[data-history-period]'); return; }
+    if(b.dataset.filter){filter=b.dataset.filter;updateDates(dates, '[data-filter="'+filter+'"]');return;}
     if(b.hasAttribute('data-reveal')){revealed=!revealed;draw();page.querySelector('[data-reveal]').focus();return;}
     if(b.hasAttribute('data-freeze')){const c=bank.cards.find(c=>route==='card/'+c.id);c.frozen=!c.frozen;save();draw();page.querySelector('[data-freeze]').focus();}
   });
+  page.addEventListener('change', event => {
+    if (event.target.matches('[data-history-period]')) {
+      const period = event.target.value;
+      updateDates({ ...dates, period }, period === 'custom' ? 'input[name=start]' : '[data-history-period]');
+    }
+  });
   page.addEventListener('submit', event => {
+    if (event.target.matches('[data-history-dates]')) {
+      event.preventDefault();
+      const { start, end } = event.target.elements;
+      if ((!start.value && !end.value) || (start.value && end.value && start.value > end.value)) {
+        event.target.querySelector('.history-date-error').textContent = 'Укажите дату или корректный диапазон.';
+        return;
+      }
+      updateDates({ period:'custom', start:start.value, end:end.value }, '.history-apply');
+      return;
+    }
     if (event.target.matches('form[data-product-form]') && route.startsWith('products')) {
       event.preventDefault();
       products.handleSubmit(event);
@@ -527,7 +630,32 @@ export function installBank() {
     }
   });
   window.addEventListener('popstate',sync);window.addEventListener('hashchange',sync);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&route){e.preventDefault();back();}});
+  document.addEventListener('keydown', event => {
+    if (!route) return;
+    if (event.key === 'Escape') { event.preventDefault(); back(); }
+    if (event.key !== 'Tab' || !isSheet(route)) return;
+    const focusable = [...page.querySelectorAll('.bank-flow-sheet :is(button,input,textarea,select,a[href]):not([disabled])')]
+      .filter(el => el.tabIndex >= 0 && el.getClientRects().length);
+    if (event.shiftKey && document.activeElement === focusable[0]) { event.preventDefault(); focusable.at(-1)?.focus(); }
+    else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0]?.focus(); }
+  });
+  page.addEventListener('click', event => { if (event.target === page && isSheet(route)) closeFlow(); });
+  let gripStart, dragClosed = false;
+  page.addEventListener('pointerdown', event => {
+    const grip = event.target.closest('.bank-flow-grip .sheet-handle');
+    if (!grip) return;
+    dragClosed = false;
+    gripStart = event.clientY;
+    grip.setPointerCapture(event.pointerId);
+  });
+  page.addEventListener('pointerup', event => {
+    if (gripStart !== undefined && event.clientY - gripStart > 24) {
+      dragClosed = true;
+      closeFlow();
+    }
+    gripStart = undefined;
+  });
+  page.addEventListener('pointercancel', () => { gripStart = undefined; });
   home.addEventListener('scroll',()=>{screen.style.setProperty('--home-scroll',String(home.scrollTop)+'px');screen.classList.toggle('home-scrolled',home.scrollTop>4);},{passive:true});
   observeBankStorage();
   installPaymentExpiry();

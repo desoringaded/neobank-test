@@ -54,17 +54,6 @@
 .cx-pair { gap: 8px; }
 .cx-pair > * { flex: 1; min-width: 0; }
 .cx-pair .cx-glyph { width: 17px; }
-.cx-sheet-mode { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
-.cx-sheet-base { background: linear-gradient(120deg,#1d1b29aa,#181720b8),url('assets/scenes/crypto.webp') center 53% / cover; min-height: 165px; flex: 1 1 145px; }
-.cx-base-balance { display: flex; flex-direction: column; gap: 5px; align-items: start; padding: 82px 26px 25px; }
-.cx-base-balance small, .cx-field { font-size: 13px; color: var(--cx-muted); }
-.cx-base-balance strong { font-size: 28px; letter-spacing: -1px; }
-.cx-sheet-mode .cx-screen { margin-top: -25px; padding: 12px 23px 35px; background: #201f29; border-radius: 28px 28px 0 0; min-height: 0; max-height: calc(100% - 135px); flex: 0 1 auto; overflow: auto; overscroll-behavior: contain; }
-.cx-handle { margin: 0 auto 15px; height: 4px; border-radius: 9px; width: 38px; background: #6a6473; flex: none; }
-.cx-sheet-mode .cx-screen[data-cx-view=pick] .cx-back { display: none; }
-.cx-sheet-mode .cx-title { margin-left: 0; margin-bottom: 14px; }
-.cx-sheet-mode .cx-title h1 { font-size: 27px; }
-.cx-sheet-mode .cx-list { margin-top: 7px; }
 .cx-address { padding: 16px; }
 .cx-address label, .cx-address-info > small { color: var(--cx-muted); font-size: 14px; }
 .cx-address textarea { font-size: 17px; padding: 0; resize: none; margin: 14px 0 4px; line-height: 1.38; }
@@ -94,7 +83,7 @@
 .cx-pad { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; margin: auto 0 11px; }
 .cx-pad button { display: grid; place-items: center; min-height: 51px; border-radius: 17px; font-size: 26px; letter-spacing: -.5px; }
 .cx-pad button:active, .cx-row:active, .cx-chips button:active { background: #ffffff10; }
-.cx-field { display: block; margin: 7px 0; padding: 10px 14px; border-radius: 15px; background: var(--cx-raised); }
+.cx-field { display: block; font-size:13px; color:var(--cx-muted); margin: 7px 0; padding: 10px 14px; border-radius: 15px; background: var(--cx-raised); }
 .cx-field input { margin-top: 6px; font-size: 16px; }
 .cx-lead { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin: 16px 0 25px; }
 .cx-lead > strong { font-size: 33px; letter-spacing: -1.2px; line-height: 1.1; font-weight: 580; overflow-wrap: anywhere; }
@@ -127,18 +116,11 @@
 .cx-result-actions { display: grid; gap: 9px; margin-top: 30px; }
 .cx-success { display: grid; place-items: center; border-radius: 50%; width: 49px; height: 49px; color: #c4e6d3; background: #264339; }
 .cx-success svg { width: 26px; height: 26px; }
-.cx-operation-icon { display: grid; place-items: center; padding-top: 8px; }
-.cx-operation-icon .cx-badge { width: 56px; height: 56px; }
-.cx-status { display: flex; align-self: center; align-items: center; gap: 5px; margin: -13px 0 25px; font-size: 13px; color: #b7dcbf; }
-.cx-status .cx-glyph { width: 14px; height: 14px; }
-.cx-timeline { padding: 0; margin: 9px 0; list-style: none; }
-.cx-timeline li { display: flex; gap: 10px; min-height: 57px; position: relative; }
-.cx-timeline li + li::before { position: absolute; top: -31px; left: 8px; content: ''; width: 1px; height: 27px; background: #ffffff28; }
-.cx-timeline .cx-glyph { color: #b0d5bf; width: 17px; height: 17px; }
-.cx-timeline small, .cx-timeline b { display: block; font-size: 14px; font-weight: 450; }
-.cx-timeline small { color: var(--cx-muted); font-size: 12px; margin-top: 3px; }
-.cx-sheet-base[data-preview]::after { content: ''; position: absolute; inset: 0; background: #07060b65; pointer-events: none; }
 .cx-title > .cx-round:last-child:not(:first-child) { width: 34px; height: 34px; background: transparent; color: var(--cx-muted); }
 .cx-title > .cx-round:last-child:not(:first-child) .cx-glyph { width: 18px; height: 18px; }
 .cx-screen input#cx-amount:focus-visible { outline: none; caret-color: var(--cx-accent); }
 .cx-amount-entry:focus-within .cx-unit { color: #dfcdfc; }
+
+.bank-page:has(.crypto-receipt) { background:#0b090f; }
+.crypto-receipt { padding:77px 25px 49px; }
+.crypto-receipt .cx-screen { display:block; }

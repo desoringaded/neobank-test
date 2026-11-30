@@ -172,6 +172,7 @@ function dismiss() {
 
 window.addEventListener('popstate', syncRoute);
 window.addEventListener('hashchange', syncRoute);
+if (location.hash.startsWith('#crypto/')) accounts.select('crypto');
 scene.setActive(accounts.id === 'main' && !document.hidden);
 scene.start();
 syncRoute();
@@ -197,6 +198,10 @@ dashboard.addEventListener('click', event => {
     history.pushState({ gardenPanel: true }, '', '#' + key + suffix);
     syncRoute();
   }
+});
+content.addEventListener('garden:paymentqr', () => {
+  history.pushState({ gardenPanel: true }, '', '#qr');
+  syncRoute();
 });
 closeButton.addEventListener('click', dismiss);
 overlay.addEventListener('click', event => { if (event.target === overlay) dismiss(); });

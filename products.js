@@ -7,10 +7,10 @@ const usd = v => format(v) + ' $';
 const quantity = v => v.toLocaleString('ru-RU', { maximumFractionDigits: 8 });
 const html = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[ch]);
 const catalog = {
-  card: ['Банковская карта', 'Для покупок и повседневных расходов', 'Виртуальная или пластиковая'],
-  savings: ['Накопления', 'Откладывайте деньги на то, что важно', 'Гибкие накопления и цели'],
-  wallet: ['Криптокошелёк', 'Храните, получайте и переводите криптовалюту', 'USDT, BTC, ETH и другие'],
-  stake: ['Стейкинг', 'Получайте вознаграждения за криптоактивы', 'Условия размещения USDT']
+  card: ['Банковская карта', 'Виртуальная или пластиковая'],
+  savings: ['Накопления', 'Гибкие накопления и цели'],
+  wallet: ['Криптокошелёк', 'USDT, BTC, ETH и другие'],
+  stake: ['Стейкинг', 'Вознаграждения за USDT']
 };
 const tones = { rose:'Розовый хром', graphite:'Графит', iris:'Ирис' };
 const artIcons = {
@@ -22,7 +22,6 @@ const artIcons = {
   next: '<path d="m9 6 6 6-6 6"/>',
   out: '<path d="m6 18 12-12M8 6h10v10"/>',
   back: '<path d="m14 5-7 7 7 7"/>',
-  close:'<path d="m6 6 12 12M18 6 6 18"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
   check:'<path d="m5 12 4.5 4.5L19 7"/>'
 };
@@ -31,13 +30,12 @@ const btn = (label, route, cls = 'prd-primary') => '<button type="button" class=
 const action = (label, key, value, cls) => '<button type="button" class="' + cls + '" data-product-action="' + key + '" data-value="' + html(value) + '">' + html(label) + '</button>';
 const prdIcon = (key, extra = '') => '<i class="prd-badge prd-' + key + ' ' + extra + '">' + mark(key) + '</i>';
 const line = (label, value) => '<div class="prd-fact"><span>' + html(label) + '</span><strong>' + html(value) + '</strong></div>';
-const close = '<button type="button" class="prd-head-control" data-bank="products" aria-label="Закрыть">' + mark('close') + '</button>';
 const positiveCents = s => /^\d{1,13}([.,]\d{1,2})?$/.test(s) ? Math.round(Number(s.replace(',', '.')) * 100) : NaN;
 const firstOfMonth = () => { const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return d; };
 
-function head(title, back = true, dismiss = false) {
+function head(title, back = true) {
   return '<header class="prd-head">' + (back ? '<button type="button" class="prd-head-control" data-back aria-label="Назад">' + mark('back') + '</button>' : '')
-    + '<h1 tabindex="-1">' + html(title) + '</h1>' + (dismiss ? close : '') + '</header>';
+    + '<h1 tabindex="-1">' + html(title) + '</h1></header>';
 }
 const section = (kind, body) => '<div class="prd prd-theme-' + kind + '">' + body + '</div>';
 function row({ label, sub, icon, value = '', second = '', route, act = '', val = '', progress }) {
@@ -107,10 +105,11 @@ function overview() {
 }
 
 function catalogView() {
-  return section('all', head('Новый продукт') + '<div class="prd-intro"><h2>Что хотите открыть?</h2><p>Выберите то, что подходит вашим целям.</p></div>'
-    + '<div class="prd-catalog">' + Object.entries(catalog).map(([id,[label, sub, foot]]) => '<button type="button" class="prd-tile prd-tile-' + id
-      + '" data-product-action="start" data-value="' + id + '"><span class="prd-tile-copy"><strong>' + label + '</strong><small>' + sub
-      + '</small></span><span class="prd-tile-art" aria-hidden="true">' + (id === 'card' ? '<i></i><i></i>' : mark(id)) + '</span><span class="prd-tile-footer">' + foot + mark('out') + '</span></button>').join('') + '</div>');
+  return section('all', head('Новый продукт') + '<div class="prd-catalog">' + Object.entries(catalog).map(([id,[label, subtitle]]) =>
+    `<button type="button" class="prd-tile prd-tile-${id}" data-product-action="start" data-value="${id}">
+      <span class="prd-tile-art" aria-hidden="true">${id === 'card' ? '<i></i><i></i>' : ''}</span>
+      <span class="prd-tile-copy"><strong>${label}</strong><small>${subtitle}</small></span><span class="prd-tile-next" aria-hidden="true">${mark('next')}</span>
+    </button>`).join('') + '</div>');
 }
 function progressBar(n) {
   return '<div class="prd-steps" aria-label="Шаг ' + n + ' из 4">' + [1,2,3,4].map(i=>'<i' + (i <= n ? ' class="done"' : '') + '></i>').join('') + '</div>';
@@ -146,13 +145,13 @@ function resultInfo(kind, id) {
 }
 function completedProduct(kind,id) {
   const result = resultInfo(kind,id);
-  if (result) return section(kind, head(catalog[kind][0],false,true) + progressBar(4) + '<div class="prd-success"><i>' + mark('check')
+  if (result) return section(kind, head(catalog[kind][0],false) + progressBar(4) + '<div class="prd-success"><i>' + mark('check')
         + '</i><h2>' + html(result.title) + '</h2><p>' + html(result.sub) + '</p></div><div class="prd-complete-links">' + btn(result.label,result.route) + btn('Все продукты','products','prd-secondary') + '</div>');
   return section('all',head('Продукт недоступен') + btn('Все продукты','products'));
 }
 function wizard(kind, stage, d) {
   const num = stage === 'review' ? 3 : stage === 'settings' ? 2 : 1;
-  let body = head(catalog[kind][0],true,true) + progressBar(num);
+  let body = head(catalog[kind][0]) + progressBar(num);
   if (kind === 'wallet' && !availableWallets().length && !d.result)
     return section(kind,body + '<div class="prd-intro"><h2>Кошельки открыты</h2><p>Все доступные валюты уже есть в ваших продуктах.</p></div>' + btn('К продуктам','products'));
   if (!d.type) return catalogView();

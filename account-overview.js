@@ -43,23 +43,29 @@ function marketRow(stock) {
 
 function savingsPanel() {
   return `<div class="earnings"><span>Уже заработано</span><strong>+${usd.format(138.60)}</strong>
-    <small>+${usd.format(24.50)} за месяц</small>
+    <small><b>+${usd.format(24.50)}</b> за месяц</small>
     <svg aria-hidden="true" viewBox="0 0 124 55" class="earnings-chart"><defs><linearGradient id="income-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a6d78e" stop-opacity=".35"/><stop offset="1" stop-color="#a6d78e" stop-opacity="0"/></linearGradient></defs>
       <path d="M1 48C12 48 16 42 23 43S34 47 42 37 53 37 61 34 71 26 78 28 91 18 98 18 111 13 121 4V55H1Z" fill="url(#income-fill)"/>
       <path d="M1 48C12 48 16 42 23 43S34 47 42 37 53 37 61 34 71 26 78 28 91 18 98 18 111 13 121 4" fill="none" stroke="#b4db9f" stroke-width="2" stroke-linecap="round"/></svg></div>
-    <div class="holdings-heading"><h2>Акции и фонды</h2><span>За торговый день</span></div>
-    <ul class="holdings-list">${market.map(marketRow).join('')}</ul><p class="market-caption">Nasdaq · ${market.every(stock => sessionDate(stock.asOf) === sessionDate(market[0].asOf)) ? sessionDate(market[0].asOf) : 'последняя доступная сессия'}</p>`;
+    <div class="holdings-surface market-surface"><div class="holdings-heading"><h2>Акции и фонды</h2><span>За торговый день</span></div>
+    <ul class="holdings-list">${market.map(marketRow).join('')}</ul><p class="market-caption">Nasdaq · ${market.every(stock => sessionDate(stock.asOf) === sessionDate(market[0].asOf)) ? sessionDate(market[0].asOf) : 'последняя доступная сессия'}</p></div>`;
 }
 
 function cryptoPanel() {
-  const rows = getAssets().map(asset => {
+  const [tether, ...otherAssets] = getAssets();
+  const rows = otherAssets.map(asset => {
     const { ticker, price, change, precision, balance } = asset;
     return `<li><button type="button" class="holding-row" data-bank="crypto/asset/${ticker}">${tokenIcon(ticker)}
       <span><b>${asset.name}</b><small>${decimal(price, price < 1 ? 5 : 2)} $ <em class="${change > 0 ? 'gain' : change < 0 ? 'loss' : ''}">${signed(change)}</em></small></span>
       <span class="holding-values"><b>${decimal(balance, precision)} ${ticker}</b><small>${usd.format(balance * price)}</small></span></button></li>`;
   });
-  return `<div class="holdings-heading"><h2>Мои активы</h2><span>За 24 часа</span></div>
-    <ul class="holdings-list crypto-holdings">${rows.join('')}</ul><p class="market-caption">Демонстрационные котировки</p>`;
+  return `<div class="holdings-surface crypto-surface"><div class="holdings-heading"><h2>Мои активы</h2><span>За 24 часа</span></div>
+    <button class="featured-token" type="button" data-bank="crypto/asset/${tether.ticker}">
+      <span class="featured-token-heading">${tokenIcon(tether.ticker)}<span><b>Tether</b><small>${decimal(tether.price, 5)} $ · ${signed(tether.change)}</small></span>
+        <svg aria-hidden="true"><use href="#back-chevron"/></svg></span>
+      <strong>${decimal(tether.balance, tether.precision)} <em>${tether.ticker}</em></strong>
+      <small>≈ ${usd.format(tether.balance * tether.price)}</small></button>
+    <ul class="holdings-list crypto-holdings">${rows.join('')}</ul><p class="market-caption">Демонстрационные котировки</p></div>`;
 }
 
 export function renderAccountOverview(accountId, panel) {

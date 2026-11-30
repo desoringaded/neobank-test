@@ -141,3 +141,16 @@
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
 }
+
+.pay-hub { --cx-muted:#e0cfdc; --cx-accent:#ffd2e6; --cx-line:#ffedf119; }
+.overlay .pay-hub .cx-search { min-height:48px; background:#fce7f112; box-shadow:inset 0 1px #ffffff18; }
+.overlay .pay-hub .cx-search input { font:inherit; font-size:15px; padding:0; background:none; border:0; border-radius:0; }
+.pay-hub .cx-tile { min-height:102px; background:linear-gradient(150deg,#ffe5f022,#e6a3c513 72%,#ffffff0d); box-shadow:inset 0 1px #ffffff22; }
+.pay-hub .cx-tile .cx-glyph { color:#f0bfda; }
+.pay-hub .cx-section-head h2 { font-size:21px; margin:22px 0 5px; }
+.pay-hub .cx-row { min-height:58px; }
+.pay-hub .cx-badge.cx-avatar { color:#ffe4f2; background:linear-gradient(145deg,#674558,#3e2d40); }
+.overlay .pay-hub .cx-search input:focus { outline:none; }
+.pay-hub .cx-search:focus-within { outline:1px solid #f4c9e177; }
+.screen .overlay:has(.pay-hub) .sheet { background:linear-gradient(165deg,#45203986,#150d1bd7 66%); }
+.screen .money-overlay:has(.pay-hub) .sheet-handle { display:grid; }

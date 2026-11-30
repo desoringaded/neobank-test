@@ -1,3 +1,4 @@
+import { glyph } from './crypto-ui.js';
 import { bank, getAccount, recordMovement, activeCards, selectedCard, recipients, masked } from './bank.js';
 
 const externalCard = 'Внешняя карта ··7024';
@@ -121,14 +122,33 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
       source: outgoing ? current.label : otherParty, destination: outgoing ? otherParty : current.label
     };
   }
+  function recent(query = '') {
+    const search = query.trim().toLocaleLowerCase('ru');
+    const contacts = recipients.map((name, index) => {
+      const handle = ['@anna', '@ilya', '@sofia', '@mark'][index];
+      const phone = '+7 900 000-02-0' + (index + 1);
+      return { name, index, handle, phone };
+    });
+    const order = [...new Set(bank.entries.filter(entry => (entry.accountId || 'main') === 'main').map(entry => entry.name))];
+    const sorted = order.map(name => contacts.find(contact => contact.name === name)).filter(Boolean);
+    if (search) sorted.push(...contacts.filter(contact => !sorted.includes(contact)));
+    const rows = sorted.filter(({name, handle, phone}) => [name, handle, phone].some(value => value.toLocaleLowerCase('ru').includes(search)) ||
+      (/^[+\d ()-]+$/.test(search) && search.replace(/\D/g, '').length > 1 && phone.replace(/\D/g, '').includes(search.replace(/\D/g, ''))));
+    return rows.length ? rows.map(({name,index,handle}) => `<button class="cx-row" type="button" data-pay-recipient="${index}">
+      <span class="cx-badge cx-avatar" aria-hidden="true">${escape(monogram(name))}</span>
+      <span><b>${escape(name)}</b><small>${handle}</small></span><i>${glyph('next')}</i></button>`).join('') : '<p class="cx-note">Получатели не найдены.</p>';
+  }
+  function transferHub() {
+    const tiles = [['person','В GARDEN','Другому человеку','people'], ['own','Между своими','На свои счета','own'],
+      ['foreign','За рубеж','На зарубежный счёт','send'], ['qr','По QR-коду','Сканировать для оплаты','scan']];
+    return `<div class="cx-screen pay-hub"><label class="cx-search">${glyph('search')}
+      <input type="search" name="recipient-query" aria-label="Имя, телефон или @username" placeholder="Имя, телефон или @username" autocomplete="off"></label>
+      <div class="cx-tiles">${tiles.map(([key,name,detail,mark]) => `<button type="button" class="cx-tile" data-pay-choice="${key}">${glyph(mark)}<b>${name}</b><small>${detail}</small></button>`).join('')}</div>
+      <div class="cx-section-head"><h2>Недавние</h2><button class="cx-text" type="button" data-pay-choice="person">Все</button></div>
+      <div data-pay-recent>${recent()}</div></div>`;
+  }
   function choose() {
-    if (draft.kind === 'transfer') {
-      return list([
-        option('own', 'Себе', getAccount('savings').label, 'accounts'),
-        option('person', 'Другому человеку', 'Перевод клиенту GARDEN', 'person'),
-        option('foreign', 'За рубеж', 'На зарубежный счёт в долларах', 'globe')
-      ]);
-    }
+    if (draft.kind === 'transfer') return transferHub();
     return list([
       option('card', 'С карты другого банка', externalCard, 'cards'),
       option('wire', 'Банковским переводом', 'По реквизитам счёта', 'bank'),
@@ -195,7 +215,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     let body;
     const outgoing = draft.kind === 'transfer';
     const headings = {
-      choose: outgoing ? 'Кому перевести?' : 'Способ пополнения',
+      choose: outgoing ? 'Переводы' : 'Способ пополнения',
       people: draft.channel === 'foreign' ? 'Получатель за рубежом' : draft.channel === 'crypto' ? 'Кому отправить USDT?' : 'Кому перевести?',
       wallet: 'Адрес получателя', cards: 'Карта списания',
       instructions: draft.accountId === 'crypto' ? 'Получить USDT' : 'Реквизиты для пополнения',
@@ -230,13 +250,19 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
       content.querySelector('#pay-address').focus({ preventScroll: true });
     } else if (step === 'review') {
       content.querySelector('.primary').focus({ preventScroll: true });
+    } else if (step === 'choose' && outgoing) {
+      sheet?.focus({ preventScroll:true });
     } else {
       const target = content.querySelector('.pay-option, .pay-copy, .primary');
       target?.focus({ preventScroll: true });
     }
   }
-  function onChoice(value) {
+  function onChoice(value, recipientIndex) {
     if (step === 'choose') {
+      if (value === 'qr') {
+        content.dispatchEvent(new CustomEvent('garden:paymentqr', { bubbles:true }));
+        return;
+      }
       draft.channel = value;
       draft.person = null;
       if (value === 'wire') return advance('instructions');
@@ -244,6 +270,10 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
         const available = spendableCards();
         if (!available.length) return advance('unavailable');
         draft.cardId = (available.find(card => card.id === selectedCard()?.id) || available[0]).id;
+        if (recipientIndex !== undefined) {
+          draft.person = peers()[recipientIndex];
+          return advance('amount');
+        }
         return advance('people');
       }
       return advance('amount');
@@ -305,6 +335,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
   content.addEventListener('click', event => {
     const button = event.target.closest('.pay-flow button');
     if (!button) return;
+    if (button.hasAttribute('data-pay-recipient') && step === 'choose') return onChoice('person', Number(button.dataset.payRecipient));
     if (button.hasAttribute('data-pay-close')) dismiss();
     else if (button.hasAttribute('data-pay-choice')) onChoice(button.dataset.payChoice);
     else if (button.hasAttribute('data-pay-cards')) advance('cards');
@@ -317,6 +348,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     input.removeAttribute('aria-invalid');
     const error = content.querySelector('#pay-error');
     if (error) error.textContent = '';
+    if (input.name === 'recipient-query') content.querySelector('[data-pay-recent]').innerHTML = recent(input.value);
     if (input.name === 'amount') {
       draft.amount = input.value;
       sizeAmount(input);

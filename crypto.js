@@ -29,7 +29,6 @@ const row = (mark,label,sub,attrs,trail=glyph('next')) => '<button type="button"
 const cta = (label,name,value='') => primary(label,'type="button" '+act(name,value));
 const queryField = (label,name,value='') => '<label class="cx-search">'+glyph('search')+'<input autocomplete="off" type="search" data-cx-field="'+name+'" aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" value="'+esc(value)+'"></label>';
 const errorBox = '<div role="status" class="cx-error" aria-live="polite"></div>';
-const exitButton = () => round('close','Закрыть',act('home'));
 const fileInput = '<input hidden type="file" accept="image/*" aria-label="Изображение QR-кода" data-cx-file>';
 const stack = entries => '<div class="cx-list">'+entries.join('')+'</div>';
 const lead = (label, value, note='') => '<div class="cx-lead"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong>'+(note?'<span>'+esc(note)+'</span>':'')+'</div>';
@@ -38,9 +37,9 @@ function matching(query,...terms) {
   return terms.some(v => String(v ?? '').toLowerCase().includes(q) || (/^[+\d\s()\-]+$/.test(q) && q.replace(/\D/g,'').length > 1 && String(v ?? '').replace(/\D/g,'').includes(q.replace(/\D/g,''))));
 }
 
-export function installCrypto({page, go, back}) {
+export function installCrypto({page, go, back, receiptView}) {
   const extras = createExtraFlows({page, go, back});
-  let draft = fresh(), route = '', flow = '', pageTicker = '', filter = '', pickerBackground = null;
+  let draft = fresh(), route = '', flow = '', pageTicker = '', filter = '';
   let lastActive;
   const setDraft = patch => { Object.assign(draft,patch); history.replaceState({...history.state, cxDraft:{...draft}},''); };
   const nav = part => go('crypto/' + part);
@@ -55,7 +54,14 @@ export function installCrypto({page, go, back}) {
   const available = () => draft.kind === 'external' ? getNetworkBalance(draft.ticker,draft.network) : asset().balance;
   const display = (amount,ticker=draft.ticker) => fmt(amount, safeAsset(ticker)?.precision || 8)+' '+ticker;
   const hint = message => { const el=page.querySelector('.cx-error'); if(el) el.textContent=message; };
-  const redraw = () => {page.innerHTML=render(route,true);};
+  const redraw = () => {
+    const scroll = page.querySelector('.bank-flow-sheet > .bank-scroll') || page.querySelector('.bank-scroll');
+    if (scroll) {
+      const top = scroll.scrollTop;
+      scroll.outerHTML = render(route, true);
+      (page.querySelector('.bank-flow-sheet > .bank-scroll') || page.querySelector('.bank-scroll')).scrollTop = top;
+    }
+  };
   function begin(kind,ticker,patch={}) {
     draft = {...fresh(),kind,...patch};
     if (safeAsset(ticker)) {
@@ -104,11 +110,11 @@ export function installCrypto({page, go, back}) {
     return items.length?stack(items):'<p class="cx-note cx-empty">Такого актива нет</p>';
   }
   function picker() {
-    return '<div class="cx-handle"></div>'+heading('Выберите актив',round('close','Закрыть выбор актива','data-back'))+queryField('Название или тикер','tokens',filter)+'<div data-cx-list>'+tokenRows(filter)+'</div>';
+    return heading('Выберите актив')+queryField('Название или тикер','tokens',filter)+'<div data-cx-list>'+tokenRows(filter)+'</div>';
   }
   function walletPage() {
     const saved=wallets.filter(w=>w.ticker===draft.ticker && w.network===draft.network);
-    return heading('Получатель',exitButton())+'<div class="cx-card cx-address"><label for="cx-address">Адрес кошелька</label><textarea rows="2" spellcheck="false" autocomplete="off" id="cx-address" data-cx-field="address" placeholder="Введите адрес в сети '+esc(draft.network)+'">'+esc(draft.address)+'</textarea><div>'+bt(glyph('copy')+'Вставить',act('paste'),'cx-text')+round('scan','Сканировать адрес',act('scan'))+'</div></div>'+fileInput+
+    return heading('Получатель')+'<div class="cx-card cx-address"><label for="cx-address">Адрес кошелька</label><textarea rows="2" spellcheck="false" autocomplete="off" id="cx-address" data-cx-field="address" placeholder="Введите адрес в сети '+esc(draft.network)+'">'+esc(draft.address)+'</textarea><div>'+bt(glyph('copy')+'Вставить',act('paste'),'cx-text')+round('scan','Сканировать адрес',act('scan'))+'</div></div>'+fileInput+
       '<div class="cx-validation" role="status"></div>'+row(badge('bridge'),'Сеть',draft.network+' · '+protocol(draft.network),act('networks'))+
       (saved.length?'<h2>Сохранённые адреса</h2>'+stack(saved.map(w=>row(badge('wallet'),w.name,w.ticker+' · '+w.network,act('fill-wallet',w.address)))):'')+
       errorBox+'<div class="cx-bottom">'+cta('Продолжить','wallet-next')+'</div>';
@@ -134,7 +140,7 @@ export function installCrypto({page, go, back}) {
     const unit=draft.fiat?'USD':draft.ticker;
     const tokenNum=amountValue();
     const digits=['1','2','3','4','5','6','7','8','9',',','0','⌫'];
-    return heading(incoming?'Пополнение':'Перевод',exitButton())+'<div class="cx-party">'+party.mark+'<span><b>'+esc(party.name)+'</b><small>'+esc(party.sub)+'</small></span></div>'+
+    return heading(incoming?'Пополнение':'Перевод')+'<div class="cx-party">'+party.mark+'<span><b>'+esc(party.name)+'</b><small>'+esc(party.sub)+'</small></span></div>'+
       '<div class="cx-amount-block"><label for="cx-amount">'+(incoming?'Сумма пополнения':'Вы отправляете')+'</label><div class="cx-amount-entry"><input id="cx-amount" data-cx-field="amount" inputmode="none" autocomplete="off" maxlength="20" placeholder="0" value="'+esc(draft.amount)+'" style="width:'+Math.min(11,Math.max(1,draft.amount.length))+'ch">'+bt(esc(unit)+glyph('down'),act('change-token'),'cx-unit')+'</div>'+
       bt('<span data-cx-equivalent>'+esc(draft.fiat?display(tokenNum):usd(tokenNum*asset().price))+'</span> '+glyph('exchange'),act('fiat'),'cx-equivalent')+
       (incoming?'':'<p class="cx-note">Доступно '+esc(display(available()))+' '+bt('Макс',act('percent','100'),'cx-text')+'</p>')+'</div>'+
@@ -145,7 +151,7 @@ export function installCrypto({page, go, back}) {
   }
   function reviewPage() {
     const incoming=draft.kind==='deposit', external=draft.kind==='external', total=amountValue()+fee(), party=recipient();
-    return heading('Подтверждение',exitButton())+'<div class="cx-center cx-review-marks">'+tokenMark(draft.ticker)+glyph('send')+party.mark+'</div>'+lead(incoming?'Вы получаете':'Вы отправляете',display(amountValue()),'≈ '+usd(amountValue()*asset().price))+
+    return heading('Подтверждение')+'<div class="cx-center cx-review-marks">'+tokenMark(draft.ticker)+glyph('send')+party.mark+'</div>'+lead(incoming?'Вы получаете':'Вы отправляете',display(amountValue()),'≈ '+usd(amountValue()*asset().price))+
       '<div class="cx-card cx-summary">'+line(incoming?'Счёт':'Получатель',incoming?'Криптосчёт':party.name)+(external?line('Адрес',draft.address):'')+
       (draft.kind==='garden'?line('Пользователь',draft.handle)+(draft.comment?line('Комментарий',draft.comment):''):line('Сеть',draft.network))+
       line('Комиссия',fee()?display(fee()):'Бесплатно')+line(incoming?'Будет зачислено':'Всего спишется',display(total))+'</div>'+
@@ -154,7 +160,7 @@ export function installCrypto({page, go, back}) {
   }
   function addressPage() {
     const token=asset(), address=demoAddress(draft.network);
-    return heading('Получить',exitButton())+'<div class="cx-receive-token">'+tokenMark(token.ticker)+'<h2>'+esc(token.name)+'</h2><small>'+esc(token.ticker)+'</small></div>'+
+    return heading('Получить')+'<div class="cx-receive-token">'+tokenMark(token.ticker)+'<h2>'+esc(token.name)+'</h2><small>'+esc(token.ticker)+'</small></div>'+
       '<div class="cx-qr"><img src="assets/crypto-qr/'+slug(draft.network)+'.svg" width="176" height="176" alt="QR-код демо-адреса '+esc(draft.network)+'"></div>'+
       '<div class="cx-card">'+row(badge('bridge'),'Сеть',draft.network+' · '+protocol(draft.network),act('networks'))+'</div>'+
       '<div class="cx-card cx-address-info"><small>Демонстрационный адрес</small><strong>'+esc(address)+'</strong></div>'+
@@ -207,18 +213,32 @@ export function installCrypto({page, go, back}) {
   }
   function operationPage(e) {
     if (!e) return missing();
-    const f=entryFacts(e), linked=['request','link'].includes(e.kind);
-    const name=operationNames[e.kind]||e.name;
-    const total = (f.incoming?'+':linked&&e.kind==='request'?'':'−')+(e.kind==='own'&&e.from!=='crypto'?usd(f.qty):display(f.qty,f.ticker));
-    const linkStatus={active:'Активна',claimed:'Получено',paid:'Оплачено',cancelled:'Отменено',expired:'Срок истёк'}[e.status]||'Создано';
-    const statuses=e.kind==='external'?['Перевод создан','Отправлен в демосеть','Подтверждён в демосети']:linked?['Создано']:[f.incoming?'Пополнение создано':'Операция создана','Выполнено'];
-    const actions=[['Повторить','repeat','repeat'],['Поделиться','share','receipt-share'],['Поддержка','support','help']];
-    return heading('Операция')+'<div class="cx-operation-icon">'+badge(f.incoming?'receive':e.kind==='exchange'?'exchange':'send')+'</div>'+lead(name,total,new Date(e.date).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+
-      '<span class="cx-status">'+glyph('check')+(linked?linkStatus:'Выполнено')+'</span>'+
-      '<div class="cx-actions">'+actions.map(([label,mark,action])=>'<button type="button" '+act(action)+'><i>'+glyph(mark)+'</i><span>'+label+'</span></button>').join('')+'</div>'+
-      '<div class="cx-card cx-summary">'+f.details.filter(([,v])=>v).map(([k,v])=>line(k,v)).join('')+(e.kind==='external'?line('TXID · демосеть',e.id)+bt('Открыть в блокчейн-эксплорере '+glyph('send'),goto('explorer/'+e.id),'cx-text cx-wide'):'')+'</div>'+
-      (linked?bt('Открыть ссылку',goto('link-view/'+e.id),'cx-secondary cx-wide'):'')+errorBox+
-      '<h2>Статус операции</h2><ol class="cx-timeline">'+statuses.map(s=>'<li>'+glyph('check')+'<div><b>'+s+'</b><small>'+time(e.date)+'</small></div></li>').join('')+'</ol>';
+    const facts = entryFacts(e);
+    const linked = ['request', 'link'].includes(e.kind);
+    const accountLabel = { main:'Основной счёт · USD', savings:'Накопительный счёт · USD', crypto:'Криптосчёт · ' + facts.ticker };
+    let source = accountLabel[e.from] || (facts.incoming ? e.name : accountLabel.crypto);
+    let destination = accountLabel[e.to] || e.meta?.recipient || e.name;
+    if (e.kind === 'exchange') destination = 'Криптосчёт · ' + e.targetTicker;
+    if (e.kind === 'bridge') {
+      source = e.network + ' · ' + facts.ticker;
+      destination = e.targetNetwork + ' · ' + facts.ticker;
+    }
+    if (e.kind === 'request') {
+      source = 'Плательщик по ссылке';
+      destination = accountLabel.crypto;
+    }
+    if (e.kind === 'link') destination = e.meta?.recipient || 'Получатель по ссылке';
+    const linkStatus = { active:'Действует', claimed:'Получено', paid:'Оплачено', cancelled:'Отменено', expired:'Срок истёк' };
+    const parameters = facts.details.filter(([key, value]) => value && !['Откуда','Куда','Получатель'].includes(key));
+    if (e.kind === 'external') parameters.push(['TXID · демосеть', e.id]);
+    const extra = e.kind === 'external' ? bt('Открыть в блокчейн-эксплорере ' + glyph('send'), goto('explorer/' + e.id), 'receipt-action-link')
+      : linked ? bt('Открыть ссылку', goto('link-view/' + e.id), 'receipt-action-link') : '';
+    const actions = [['Повторить','repeat','repeat'], ['Поделиться','share','receipt-share'], ['Поддержка','support','help']];
+    const statusHistory = e.kind === 'external' ? `<section class="receipt-section"><h2>Статус операции</h2><ol class="receipt-events">
+      ${['Перевод создан', 'Подтверждён в демосети'].map(name => `<li>${glyph('check')}<span>${name}</span><small>${time(e.date)}</small></li>`).join('')}</ol></section>` : '';
+    return receiptView(e, { name:operationNames[e.kind] || e.name, status:linked ? linkStatus[e.status] || 'Создано' : 'Выполнено',
+      source, destination, parameters, extra, actions: statusHistory + '<div class="receipt-actions">' + actions.map(([label, mark, action]) =>
+        bt(glyph(mark) + label, act(action), 'receipt-action')).join('') + '</div>' + errorBox });
   }
   function amountError() {
     const a=asset(), v=amountValue(), decimal=draft.fiat?2:a.precision;
@@ -403,7 +423,7 @@ export function installCrypto({page, go, back}) {
       if(cached) draft={...fresh(),...cached};
       if(returning?.route===route) {Object.assign(draft,returning.patch);returning=null;}
     }
-    let html, sheetMode=false;
+    let html;
     if(extraRoutes.has(flow)) {
       html=extras.render(parts);
     } else if (flow==='hub'||flow==='recent'||!flow) {
@@ -419,7 +439,7 @@ export function installCrypto({page, go, back}) {
       let kind=parts[0]==='pick'?parts[1]:draft.kind;
       if(!['external','garden','receive','deposit'].includes(kind)) kind='external';
       draft.kind=kind;
-      html=picker();sheetMode=true;
+      html=picker();
     }
     if(!html && ['recipient','address','people','amount','review','networks'].includes(flow) && !pageTicker && !(parts[0]==='receive' || parts[0]==='send')) html=missing();
     if(!html) {
@@ -430,7 +450,7 @@ export function installCrypto({page, go, back}) {
       switch(flow){
         case 'recipient': draft.kind='external';html=walletPage();break;
         case 'address':draft.kind='receive';html=addressPage();break;
-        case 'networks':html=networkPage();sheetMode=true;break;
+        case 'networks':html=networkPage();break;
         case 'people': draft.kind='garden';html=peoplePage();break;
         case 'amount':case 'review':{
           const ready=draft.ticker && (draft.kind==='deposit' || (draft.kind==='garden'&&draft.handle) || (draft.kind==='external'&&isAddress(draft.address,draft.network)));
@@ -450,45 +470,12 @@ export function installCrypto({page, go, back}) {
     if (flow === 'amount' && draft.kind === 'deposit') html = fundingBackdrop('crypto','entryClip') + html;
     if(!local) setDraft({});
     if(flow==='networks'&&!local&&prev && !cached)lastActive=prev;
-    if(sheetMode && !local && !cached) {
-      const currentScreen=page.querySelector('.bank-scroll:not(.cx-sheet-mode) > .cx-screen');
-      pickerBackground=currentScreen?.cloneNode(true) || null;
-      if(pickerBackground){
-        // This is a visual snapshot; interactive nodes and document IDs are omitted.
-        pickerBackground.querySelectorAll('input,textarea,button,select,a').forEach(el=>{
-          const visual=document.createElement('span');
-          visual.className=el.className;
-          if(el.matches('input,textarea,select'))visual.textContent=el.value || el.placeholder || '';
-          else visual.append(...Array.from(el.childNodes));
-          el.replaceWith(visual);
-        });
-        pickerBackground.querySelectorAll('*').forEach(el=>{
-          for(const attribute of Array.from(el.attributes)){
-            if(attribute.name==='id'||attribute.name==='tabindex'||attribute.name.startsWith('data-')) el.removeAttribute(attribute.name);
-          }
-        });
-      }
-    }
-    const sheetBackground=sheetMode?'<div class="cx-sheet-base" inert aria-hidden="true"><div class="cx-base-balance"><small>Криптовалютные активы</small><strong>'+esc(usd(getAssets().reduce((s,a)=>s+a.price*a.balance,0)))+'</strong></div></div>':'';
     requestAnimationFrame(()=>{
       if(route!==next || !location.hash.startsWith('#crypto/'))return;
-      const base=page.querySelector('.cx-sheet-base');
-      if(base && pickerBackground && !base.shadowRoot){
-        // A separate tree keeps the underlying layout independent of the sheet's form.
-        const layer=base.attachShadow({mode:'open'});
-        document.querySelectorAll('link[rel="stylesheet"]').forEach(link=>layer.append(link.cloneNode()));
-        const style=document.createElement('style');
-        style.textContent=':host{position:relative;overflow:hidden} .crypto-scroll{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#17151e}.cx-screen{min-height:0}';
-        const scroll=document.createElement('div');
-        scroll.className='bank-scroll crypto-scroll';
-        scroll.append(pickerBackground.cloneNode(true));
-        layer.append(style,scroll);
-        base.dataset.preview='true';
-      }
       if(flow==='recipient')validRecipient();
       if(flow==='amount'){const input=page.querySelector('#cx-amount');input?.focus({preventScroll:true});input?.setSelectionRange(input.value.length,input.value.length);}
     });
-    return '<div class="bank-scroll crypto-scroll'+(sheetMode?' cx-sheet-mode':'')+(flow==='result'?' cx-result-scroll':'')+'">'+sheetBackground+'<div class="cx-screen" data-cx-view="'+esc(flow)+'">'+html+'</div></div>';
+    return '<div class="bank-scroll crypto-scroll'+(flow==='operation'?' receipt-scroll crypto-receipt':'')+(flow==='result'?' cx-result-scroll':'')+'"><div class="cx-screen" data-cx-view="'+esc(flow)+'">'+html+'</div></div>';
   }
   return {render};
 }

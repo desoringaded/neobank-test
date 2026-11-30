@@ -395,3 +395,52 @@
 .history-account { margin:-11px 0 18px;color:#c4b6c1;font-size:15px; }
 .bank-line > b { min-width:0;max-width:68%;overflow-wrap:anywhere;text-align:right; }
 .entry-row > span b { overflow-wrap:anywhere; }
+
+/* The content scrolls inside the same rounded, frosted surface for each step. */
+.screen .bank-page.bank-flow { background: #07050b50; backdrop-filter: none; -webkit-backdrop-filter:none; }
+.bank-flow-context { position:absolute; inset:0; pointer-events:none; background:#141119; }
+.bank-flow-sheet {
+  position:absolute; inset: 103px 0 var(--keyboard-inset, 0px); display:flex; flex-direction:column;
+  border-radius: 32px 32px 0 0; overflow:hidden; isolation:isolate;
+  background: linear-gradient(160deg,#302334ea 0%,#1d1723f4 52%,#141019fb 100%);
+  -webkit-backdrop-filter:blur(19px) saturate(1.25);
+  backdrop-filter:blur(19px) saturate(1.25);
+  box-shadow:inset 0 1px 0 #fbe4fe3b, inset 0 4px 12px #fff1, 0 -12px 50px #09060d40;
+}
+.bank-flow:has(.crypto-scroll) .bank-flow-sheet { background:linear-gradient(150deg,#282037e9,#1b1729f5 54%,#12111dfc); }
+.screen.bank-open:has(.bank-flow) .dashboard { visibility:visible; }
+.bank-flow-grip { position:relative; flex:none; height:37px; }
+.bank-flow-grip .sheet-handle { margin:2px auto 0; }
+.bank-flow-grip .close { position:absolute; right:22px; top:36px; z-index:1; }
+.bank-flow-sheet .bank-scroll { height:auto; flex:1; padding:0 24px 38px; }
+.bank-flow-sheet :is(.bank-heading,.cx-title,.prd-head) { padding-inline-end:41px; }
+.bank-flow-sheet .cx-title { margin-bottom:16px; }
+.bank-flow-sheet .cx-screen { min-height:100%; }
+.bank-flow-sheet .cx-title h1 { font-size:28px; }
+.bank-flow-sheet .cx-title { min-height:41px; }
+.bank-flow-sheet .prd-catalog { margin-top:17px; }
+.bank-flow-sheet .cx-address textarea { scroll-margin-block:15px; }
+.bank-flow-sheet[data-enter] { animation: rise .3s cubic-bezier(.22,1,.36,1) both; }
+
+.history-tabs { margin-bottom:12px; }
+.history-dates { margin:0 0 22px; }
+.history-period { display:flex; height:47px; align-items:center; gap:9px; padding:0 14px; border-radius:16px; background:#ffffff0d; box-shadow:inset 0 1px #fff2; }
+.history-period svg, .receipt-actions svg, .receipt-events svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.history-period svg { color:#e7b4ca; }
+.history-period select { width:100%; padding:0 6px; height:100%; color:inherit; font:inherit; font-size:14px; border:0; background:transparent; color-scheme:dark; }
+.history-period option { background:#27202a; }
+.history-date-range { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:10px 0 0; font-size:13px; }
+.history-date-range label { min-width:0; display:grid; gap:4px; color:#d5c9d4; }
+.history-date-range input { min-width:0; width:100%; height:43px; padding:0 9px; color:inherit; border:1px solid #fff2; border-radius:12px; background:#18121bcf; }
+.history-apply { border-radius:12px; min-height:42px; background:#f0dbe7; color:#261621; font-weight:550; }
+.history-date-error { grid-column:span 2; color:#ffb5c5; }
+.history-date-error:empty { display:none; }
+
+.receipt-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:25px; }
+.receipt-action { min-height:58px; display:grid; justify-items:center; align-content:center; gap:5px; background:#ffffff0c; border-radius:15px; font-size:12px !important; color:var(--operation-copy); }
+.receipt-action-link { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; min-height:47px; font-size:13px !important; color:#e9b5d1; }
+.receipt-parameters .bank-line > b { min-width:0; overflow-wrap:anywhere; text-align:right; }
+.receipt-events { display:grid; gap:12px; margin:0; padding:15px; list-style:none; background:#ffffff0a; border-radius:19px; }
+.receipt-events li { display:flex; align-items:center; gap:8px; font-size:13px; }
+.receipt-events li svg { color:#c0ddc8; }
+.receipt-events small { margin-left:auto; color:var(--operation-quiet); }
