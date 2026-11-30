@@ -1,0 +1,37 @@
+.section-motion-ghost {
+  position:absolute;
+  z-index:0;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+.section-motion-ghost > :is(.bank-scroll,.home-scroll) {
+  position:absolute;
+  right:auto;
+  bottom:auto;
+}
+.section-motion-background {
+  position:absolute;
+  inset:0;
+}
+.section-motion-ghost *,
+.section-motion-ghost *::before,
+.section-motion-ghost *::after {
+  animation-name:none !important;
+  transition:none !important;
+}
+[data-section-motion] > .dock { z-index:1; }
+:is(.bank-scroll,.home-ledger).section-motion-entered { animation:none; }
+.screen .bank-page[data-section-motion="products"] { background:none; }
+.screen .bank-page[data-section-motion="products"]::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:var(--section-next-background);
+}
+.screen .bank-page:is([data-section-motion="products"],[data-section-motion="history"])::before {
+  animation:section-surface-in 300ms ease-out both;
+}
+@keyframes section-surface-in { from { opacity:0; } }

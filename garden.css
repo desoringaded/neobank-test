@@ -171,5 +171,5 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 
 @keyframes appear{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{transform:translateY(18px);opacity:.6}to{transform:translateY(0);opacity:1}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
 @media(prefers-reduced-motion:reduce){.transfer-overlay .sheet{animation-delay:0ms}}

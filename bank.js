@@ -1,4 +1,5 @@
 import { enterContent, exitSheet, updateRows } from './motion.js';
+import { installSectionMotion } from './section-motion.js';
 import { accounts, bank, bankTransaction, getAccount, observeBankStorage, persist as save, saveBank } from './bank-state.js';
 import { adjustCryptoCents, formatQuantity, installPaymentExpiry } from './asset-data.js';
 import { installCrypto } from './crypto.js';
@@ -377,6 +378,8 @@ let chosen = 'rose', filter = 'all', revealed = false;
 export function installBank() {
   const page=document.querySelector('.bank-page'), screen=document.querySelector('.screen'), dashboard=document.querySelector('.dashboard');
   const home=document.querySelector('.home-scroll');
+  const sectionMotion = installSectionMotion(screen, dashboard, page, home);
+  let initialized = false;
   let route='', lastTrigger, unreadOnly = false;
   let sheetContext = null;
   let closingAnimation;
@@ -529,8 +532,9 @@ export function installBank() {
   function sync() {
     const hash=location.hash.slice(1);
     const next=hash==='cards'?'products':hash==='card-5312'?'card/5312':/^(products|crypto|choose|replace|close|card|issue|review|issued|details|receipt|history|profile|notifications|autosavings|transfer-complete)(\/|$)/.test(hash)?hash:'';
+    if (next === route) return;
+    const snapshot = initialized ? sectionMotion.capture(route, hash && !next ? null : next) : null;
     if (!next) {
-      if (!route) return;
       const shouldAnimate = !hash;
       route = '';
       dashboard.inert = screen.matches('[data-view="transfer"],[data-view="returning"]');
@@ -546,9 +550,9 @@ export function installBank() {
       closingAnimation = shouldAnimate && exitSheet(page.querySelector('.bank-flow-sheet'));
       if (closingAnimation) closingAnimation.finished.then(finish, () => {});
       else finish();
+      sectionMotion.play(snapshot, '');
       return;
     }
-    if (next === route) return;
     closingAnimation?.cancel?.();
     page.inert = false;
     const backward = next.split('/').length < route.split('/').length;
@@ -583,7 +587,8 @@ export function installBank() {
     route=next;revealed=false;page.hidden=false;screen.classList.add('bank-open');dashboard.inert=true;
     const enteringSheet = openingSheet;
     draw();
-    if (!enteringSheet) enterContent(page.querySelector('.bank-scroll'), backward ? -1 : 1);
+    if (snapshot) sectionMotion.play(snapshot, next);
+    else if (!enteringSheet) enterContent(page.querySelector('.bank-scroll'), backward ? -1 : 1);
     (page.querySelector('#profile-name') || page.querySelector('h1'))?.focus({preventScroll:true});
   }
   document.addEventListener('click',e=>{
@@ -742,6 +747,6 @@ export function installBank() {
   observeBankStorage();
   installPaymentExpiry();
   document.addEventListener('garden:bankchange', updateBell);
-  renderHome();sync();
+  renderHome();sync();initialized=true;
   return go;
 }
