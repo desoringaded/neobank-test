@@ -1,3 +1,4 @@
+import { installSearchKeyboard } from './search-keyboard.js';
 import { fundingBackdrop } from './funding-media.js';
 import { SceneController } from './scene.js';
 import { installBank } from './bank.js';
@@ -177,6 +178,7 @@ scene.setActive(accounts.id === 'main' && !document.hidden);
 scene.start();
 syncRoute();
 installGlass(screen);
+installSearchKeyboard(screen);
 
 dashboard.addEventListener('click', event => {
   const button = event.target.closest('[data-open]');
@@ -236,7 +238,12 @@ function updateKeyboardInset() {
   if (!viewport) return;
   const bounds = screen.getBoundingClientRect();
   const covered = Math.max(0, bounds.bottom - viewport.height - viewport.offsetTop);
-  screen.style.setProperty('--keyboard-inset', covered * screen.clientHeight / bounds.height + 'px');
+  const editing = document.activeElement?.matches('input:not([readonly]), textarea:not([readonly])');
+  const inset = editing && viewport.scale === 1 && bounds.height ? covered * screen.clientHeight / bounds.height : 0;
+  screen.style.setProperty('--native-keyboard-inset', inset + 'px');
 }
 window.visualViewport?.addEventListener('resize', updateKeyboardInset);
 window.visualViewport?.addEventListener('scroll', updateKeyboardInset);
+
+screen.addEventListener('focusin', updateKeyboardInset);
+screen.addEventListener('focusout', () => requestAnimationFrame(updateKeyboardInset));

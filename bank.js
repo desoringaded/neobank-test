@@ -331,8 +331,14 @@ const periods = [['all','За всё время'], ['today','Сегодня'], [
 const dateFields = { start:'С', end:'По' };
 const localDay = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 function historyDates({period, start, end}) {
-  return `<div class="history-dates"><label class="history-period">${icon('calendar')}<select aria-label="Период операций" data-history-period>
-    ${periods.map(([key, text]) => `<option value="${key}"${key === period ? ' selected' : ''}>${text}</option>`).join('')}</select></label>
+  const caption = periods.find(([key]) => key === period)?.[1];
+  return `<div class="history-dates"><details class="history-date-menu">
+    <summary class="history-period" data-history-period aria-label="Период операций: ${caption}">
+      ${icon('calendar')}<span>${caption}</span>${icon('back-chevron')}
+    </summary><div class="history-period-options" role="group" aria-label="Периоды операций">
+      ${periods.map(([key, text]) => `<button type="button" data-history-value="${key}" aria-label="${text}" aria-pressed="${key === period}">
+        <span>${text}</span>${key === period ? icon('check') : ''}</button>`).join('')}
+    </div></details>
     ${period === 'custom' ? `<form data-history-dates class="history-date-range">
       ${Object.entries(dateFields).map(([field, label]) => `<label>${label}<input type="date" name="${field}" value="${esc(field === 'start' ? start : end)}"></label>`).join('')}
       <button class="history-apply" type="submit">Применить</button><button type="button" class="bank-link" data-history-reset>Сбросить</button>
@@ -462,9 +468,11 @@ export function installBank() {
       const ledger = account ? bank.entries.map(e => entryForAccount(e, id)).filter(Boolean) : bank.entries;
       const entries = ledger.filter(e => insidePeriod(e, dates) && (filter === 'all' || (filter === 'in' ? entryDirection(e) > 0 : entryDirection(e) < 0)));
       html=title('История операций', false) + (account ? '<p class="history-account">' + accountDescription(id) + '</p>' : '') + '<div class="history-tabs">'+[['all','Все'],['out','Списания'],['in','Поступления']].map(([k,v])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+'</button>').join('')+'</div>' + historyDates(dates);
+      html += '<div class="history-feed">';
       let previous='';
       for(const e of entries){const d=day(e.date);if(d!==previous){html+='<h2>'+d+'</h2>';previous=d;}html+=entryRow(e);}
       if(!entries.length)html+='<p class="bank-note">' + (dates.period === 'all' && filter === 'all' ? 'Операций пока нет.' : 'За выбранный период операций нет.') + '</p>';
+      html += '</div>';
     } else if (section === 'profile') {
       html = id === 'edit' ? `${title('Изменить имя')}
         <form class="profile-form" novalidate>
@@ -581,16 +589,18 @@ export function installBank() {
       return;
     }
     if(b.dataset.tone){chosen=b.dataset.tone;draw();page.querySelector('[data-tone="'+chosen+'"]').focus();return;}
+    if (b.dataset.historyValue) {
+      const period = b.dataset.historyValue;
+      updateDates({ ...dates, period }, period === 'custom' ? 'input[name=start]' : '[data-history-period]');
+      return;
+    }
     if (b.hasAttribute('data-history-reset')) { updateDates({period:'all', start:'', end:''}, '[data-history-period]'); return; }
     if(b.dataset.filter){filter=b.dataset.filter;updateDates(dates, '[data-filter="'+filter+'"]');return;}
     if(b.hasAttribute('data-reveal')){revealed=!revealed;draw();page.querySelector('[data-reveal]').focus();return;}
     if(b.hasAttribute('data-freeze')){const c=bank.cards.find(c=>route==='card/'+c.id);c.frozen=!c.frozen;save();draw();page.querySelector('[data-freeze]').focus();}
   });
-  page.addEventListener('change', event => {
-    if (event.target.matches('[data-history-period]')) {
-      const period = event.target.value;
-      updateDates({ ...dates, period }, period === 'custom' ? 'input[name=start]' : '[data-history-period]');
-    }
+  page.addEventListener('pointerdown', event => {
+    if (!event.target.closest('.history-date-menu')) page.querySelector('.history-date-menu[open]')?.removeAttribute('open');
   });
   page.addEventListener('submit', event => {
     if (event.target.matches('[data-history-dates]')) {
@@ -632,7 +642,12 @@ export function installBank() {
   window.addEventListener('popstate',sync);window.addEventListener('hashchange',sync);
   document.addEventListener('keydown', event => {
     if (!route) return;
-    if (event.key === 'Escape') { event.preventDefault(); back(); }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      const picker = page.querySelector('.history-date-menu[open]');
+      if (picker) { picker.open = false; picker.querySelector('summary').focus(); return; }
+      back();
+    }
     if (event.key !== 'Tab' || !isSheet(route)) return;
     const focusable = [...page.querySelectorAll('.bank-flow-sheet :is(button,input,textarea,select,a[href]):not([disabled])')]
       .filter(el => el.tabIndex >= 0 && el.getClientRects().length);

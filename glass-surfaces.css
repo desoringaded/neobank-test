@@ -1,0 +1,129 @@
+.screen {
+  --glass-hue: 329;
+  --glass-color: 255 185 223;
+  --glass-frost: 21px;
+  --glass-rim: inset 0 1px 0 rgb(255 246 254 / 31%), inset 1px 0 0 rgb(255 248 255 / 9%), inset 0 -1px 0 rgb(255 248 255 / 6%);
+  --glass-panel: radial-gradient(120% 104% at 90% 0%, rgb(var(--glass-color) / 19%), transparent 58%),
+    linear-gradient(147deg, rgb(var(--glass-color) / 13%), rgb(var(--glass-color) / 3%) 54%, rgb(10 8 15 / 40%));
+  --glass-frosted: blur(var(--glass-frost)) saturate(1.38);
+  --glass-sheet-fill: radial-gradient(104% 75% at 78% -10%, rgb(var(--glass-color) / 18%), transparent 63%),
+    linear-gradient(155deg,hsl(var(--glass-hue) 27% 14% / .56),hsl(var(--glass-hue) 20% 8% / .73) 60%,#0f0b15da);
+  --keyboard-inset: max(var(--native-keyboard-inset, 0px), var(--search-keyboard-height, 0px));
+}
+.screen[data-account="savings"] { --glass-hue:137; --glass-color:166 239 164; }
+.screen[data-account="crypto"], .screen .bank-page.bank-flow:has(.crypto-scroll) { --glass-hue:252; --glass-color:196 183 255; }
+
+/* The top coat is transparent, so the flower, video or originating page colors the glass. */
+.screen .overlay:not(.qr-overlay) { bottom: var(--keyboard-inset); }
+.screen .overlay:not(.qr-overlay) .sheet { background:var(--glass-sheet-fill); box-shadow:var(--glass-rim); }
+.screen .overlay:not(.qr-overlay) .sheet-material {
+  -webkit-backdrop-filter:var(--glass-frosted);
+  backdrop-filter:var(--sheet-optics, var(--glass-frosted));
+}
+.screen .overlay:not(.qr-overlay) .sheet-handle:not([hidden]) { display:grid; }
+.screen .bank-page.bank-flow { background:rgb(8 5 13 / 16%); }
+.screen .bank-page.bank-flow .bank-flow-sheet {
+  background:var(--glass-sheet-fill);
+  -webkit-backdrop-filter:blur(23px) saturate(1.42);
+  backdrop-filter:blur(23px) saturate(1.42);
+  box-shadow:var(--glass-rim), 0 -14px 48px #07040c45;
+}
+.bank-flow-context::after { content:''; position:absolute; inset:0; background:#0a07104d; pointer-events:none; }
+.screen :is(.overlay:not(.qr-overlay),.bank-flow-sheet) .close {
+  background:radial-gradient(at 25% 0%,rgb(255 241 253 / 19%),transparent 70%),rgb(35 22 38 / 30%);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); box-shadow:var(--glass-rim);
+}
+.screen .qr-tabs, .screen .qr-overlay .sheet-head .close, .screen .qr-bill {
+  -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted); box-shadow:var(--glass-rim);
+}
+.screen .qr-share-view { background:var(--glass-sheet-fill); -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted); }
+.screen .qr-overlay[data-qr-mode="share"] { background:transparent; }
+
+/* Keep the internal controls optically lighter than their parent sheet. */
+.screen :is(.overlay:not(.qr-overlay), .bank-flow-sheet) :is(.cx-tile, .cx-card, .cx-search, .cx-field, .xe-box, .prd-option, .prd-facts, .prd-field, .pay-option, .pay-party, .pay-details) {
+  background:var(--glass-panel);
+  box-shadow:var(--glass-rim);
+}
+.screen .bank-flow-sheet .prd-wizard-emblem .prd-badge {
+  background:radial-gradient(ellipse at 29% 14%,rgb(var(--glass-color) / 29%),transparent 71%),linear-gradient(145deg,#fff1,transparent 71%);
+  box-shadow:var(--glass-rim),0 6px 19px #05030945;
+}
+.screen .prd-catalog .prd-tile {
+  background:radial-gradient(ellipse at 96% 0%,rgb(var(--glass-color) / 18%),transparent 60%),linear-gradient(135deg,#fff1,transparent 65%),
+    color-mix(in srgb,var(--catalog-color) 45%,transparent);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2); backdrop-filter:blur(12px) saturate(1.2);
+  box-shadow:var(--glass-rim),0 7px 19px #0e081747;
+}
+.screen .prd-tile-art { opacity:.83; }
+.screen .prd-tile-copy { z-index:1; text-shadow:0 2px 6px #0b0716bb; }
+
+/* These cards sit below the main scene fade. Continue its light into the feed. */
+.account-overview { position:relative; isolation:isolate; }
+.account-overview::before {
+  content:''; position:absolute; z-index:-1; pointer-events:none; inset:-40px -3px 0;
+  background:radial-gradient(ellipse at 86% 22%,rgb(var(--glass-color) / 33%),transparent 67%),
+    radial-gradient(ellipse at 2% 60%,rgb(var(--glass-color) / 22%),transparent 63%),var(--overview-reflection) center 38% / 100% auto no-repeat;
+  filter:blur(32px); opacity:.59; mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent);
+}
+[data-account="savings"] .account-overview { --overview-reflection:url('assets/scenes/savings.webp'); }
+[data-account="crypto"] .account-overview { --overview-reflection:url('assets/scenes/crypto.webp'); }
+.screen .account-overview :is(.earnings,.holdings-surface) {
+  background:var(--glass-panel); -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
+  box-shadow:var(--glass-rim),0 14px 35px #0b07174d;
+}
+.screen .account-overview .featured-token {
+  background:linear-gradient(137deg,#b7b9ff31,#31305435 82%); box-shadow:var(--glass-rim),0 7px 21px #10092566;
+}
+.screen .earnings small, .screen .holdings-heading > span { background:#ebffe717; box-shadow:inset 0 1px #fff2; }
+
+.history-date-menu { position:relative; }
+.history-date-menu[open] { z-index:2; }
+.bank-page:has(.bank-dock) .bank-scroll:has(.history-date-menu[open]) {
+  -webkit-mask-image:none; mask-image:none;
+}
+.history-period {
+  display:flex; align-items:center; gap:11px; height:48px; padding:0 14px;
+  cursor:pointer; list-style:none; border-radius:17px;
+  background:var(--glass-panel); box-shadow:var(--glass-rim);
+}
+.history-period::-webkit-details-marker { display:none; }
+.history-period > span { flex:1; font-size:14px; }
+.history-period svg, .history-period-options svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
+.history-period > svg:last-child { transform:rotate(-90deg); color:#f8e0ee; }
+.history-date-menu[open] .history-period > svg:last-child { transform:rotate(90deg); }
+.history-period-options {
+  position:absolute; z-index:2; inset:calc(100% + 6px) 0 auto; padding:5px;
+  border-radius:19px; background:radial-gradient(at 93% 0%,rgb(var(--glass-color) / 19%),transparent 68%),#211324eb;
+  -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
+  box-shadow:var(--glass-rim),0 12px 28px #08030e86;
+}
+.history-period-options button { width:100%; min-height:42px; display:flex; align-items:center; justify-content:space-between; padding:0 10px; text-align:left; border-radius:13px; font-size:14px; }
+.history-period-options [aria-pressed="true"], .history-period-options button:hover { background:#ffdfef1f; }
+.history-period-options button:focus-visible { outline-offset:-2px; }
+.history-feed .entry-row, .home-ledger .entry-row { padding-inline:10px; border-radius:17px; }
+.history-feed .entry-row + .entry-row, .home-ledger .entry-row + .entry-row { margin-top:4px; }
+.history-feed .entry-row { background:linear-gradient(140deg,#ffe4f312,#ffe4ff04); box-shadow:inset 0 1px #fff1; }
+.home-ledger .entry-row:hover, .history-feed .entry-row:hover { background:linear-gradient(140deg,#ffe4f324,#ffe4ff0a); }
+.history-feed .entry-row .monogram, .home-ledger .entry-row .monogram { box-shadow:inset 0 1px #ffffff20; }
+
+.screen.has-search-keyboard { --search-keyboard-height:230px; }
+.search-keyboard {
+  position:absolute; z-index:8; inset:auto 0 0;
+  height:var(--search-keyboard-height); padding:12px 10px 21px; display:grid; align-content:center; gap:6px;
+  color:#fff9fc; border-radius:23px 23px 0 0;
+  background:radial-gradient(at 90% 0%,rgb(var(--glass-color) / 20%),transparent 75%),#1c1425eb;
+  -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
+  box-shadow:var(--glass-rim),0 -9px 23px #06040b3d; animation:glass-sheet-in .2s ease-out;
+}
+.search-keyboard[hidden] { display:none; }
+.search-keys { display:flex; justify-content:center; gap:4px; }
+.search-keys button {
+  border-radius:7px; height:39px; min-width:0; flex:1 1 0; max-width:32px; font:500 17px/1 Onest,sans-serif;
+  background:rgb(248 222 243 / 16%); box-shadow:inset 0 1px #ffe4f336,0 1px 2px #0b0615ab;
+}
+.search-keys button:hover { background:rgb(248 222 243 / 28%); }
+.search-keys button:active { background:rgb(248 222 243 / 38%); }
+.search-keys .key-control { background:rgb(250 220 246 / 9%); }
+.search-keyboard-tools button { max-width:none; font-size:13px; }
+.search-keyboard-tools .key-space { flex:3; }
+.search-keyboard-tools .key-done { flex:1.5; background:rgb(var(--glass-color) / 30%); }

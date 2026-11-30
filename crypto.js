@@ -27,7 +27,7 @@ const badge = (glyphName, cls='') => '<span aria-hidden="true" class="cx-badge '
 const avatar = name => '<span aria-hidden="true" class="cx-badge cx-avatar">'+esc(name.slice(0,1))+'</span>';
 const row = (mark,label,sub,attrs,trail=glyph('next')) => '<button type="button" class="cx-row" '+attrs+'>'+mark+'<span><b>'+esc(label)+'</b><small>'+esc(sub)+'</small></span><i>'+trail+'</i></button>';
 const cta = (label,name,value='') => primary(label,'type="button" '+act(name,value));
-const queryField = (label,name,value='') => '<label class="cx-search">'+glyph('search')+'<input autocomplete="off" type="search" data-cx-field="'+name+'" aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" value="'+esc(value)+'"></label>';
+const queryField = (label,name,value='') => '<label class="cx-search">'+glyph('search')+'<input autocomplete="off" type="search" inputmode="search" enterkeyhint="search" data-cx-field="'+name+'" aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" value="'+esc(value)+'"></label>';
 const errorBox = '<div role="status" class="cx-error" aria-live="polite"></div>';
 const fileInput = '<input hidden type="file" accept="image/*" aria-label="Изображение QR-кода" data-cx-file>';
 const stack = entries => '<div class="cx-list">'+entries.join('')+'</div>';

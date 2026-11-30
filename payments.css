@@ -152,5 +152,3 @@
 .pay-hub .cx-badge.cx-avatar { color:#ffe4f2; background:linear-gradient(145deg,#674558,#3e2d40); }
 .overlay .pay-hub .cx-search input:focus { outline:none; }
 .pay-hub .cx-search:focus-within { outline:1px solid #f4c9e177; }
-.screen .overlay:has(.pay-hub) .sheet { background:linear-gradient(165deg,#45203986,#150d1bd7 66%); }
-.screen .money-overlay:has(.pay-hub) .sheet-handle { display:grid; }

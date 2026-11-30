@@ -142,7 +142,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     const tiles = [['person','В GARDEN','Другому человеку','people'], ['own','Между своими','На свои счета','own'],
       ['foreign','За рубеж','На зарубежный счёт','send'], ['qr','По QR-коду','Сканировать для оплаты','scan']];
     return `<div class="cx-screen pay-hub"><label class="cx-search">${glyph('search')}
-      <input type="search" name="recipient-query" aria-label="Имя, телефон или @username" placeholder="Имя, телефон или @username" autocomplete="off"></label>
+      <input type="search" inputmode="search" enterkeyhint="search" name="recipient-query" aria-label="Имя, телефон или @username" placeholder="Имя, телефон или @username" autocomplete="off"></label>
       <div class="cx-tiles">${tiles.map(([key,name,detail,mark]) => `<button type="button" class="cx-tile" data-pay-choice="${key}">${glyph(mark)}<b>${name}</b><small>${detail}</small></button>`).join('')}</div>
       <div class="cx-section-head"><h2>Недавние</h2><button class="cx-text" type="button" data-pay-choice="person">Все</button></div>
       <div data-pay-recent>${recent()}</div></div>`;
