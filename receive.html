@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111016">
+  <title>Garden — получатель перевода</title>
+  <meta name="description" content="Публичная карточка демонстрационного получателя Garden.">
+  <link rel="icon" type="image/png" href="assets/flower.png">
+  <style>
+    @font-face { font-family: Onest; src: url("assets/onest.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 16px; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
+      font: 1rem/1.4 Onest, system-ui, sans-serif; color: #fff; background: radial-gradient(ellipse at 50% 10%,#342334,transparent 67%),#111016;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      width: min(100%, 385px); padding: 35px 24px 24px; text-align: center; border-radius: 36px;
+      border: 1px solid #fff2; background: linear-gradient(150deg,#ffffff0f,#ffffff04); box-shadow: inset 0 1px #fff1;
+    }
+    .bloom { width: 112px; height: 112px; display: block; margin: 0 auto 15px; object-fit: contain; }
+    p { margin: 0; color: #cec1ce; }
+    h1 { margin: 3px 0 25px; font-size: 2.5rem; font-weight: 550; letter-spacing: -.065em; }
+    dl { margin: 0 0 24px; }
+    dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 0; border-bottom: 1px solid #fff2; }
+    dt { color: #cbbdcb; }
+    dd { margin: 0; font-weight: 550; font-variant-numeric: tabular-nums; }
+    a { display: grid; place-items: center; min-height: 48px; padding: 10px 14px; border-radius: 99px; background: #f9f3f8; color: #211923; font-weight: 600; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #ffa3ce; outline-offset: 4px; }
+    a:hover { background: white; }
+  </style>
+</head>
+<body>
+  <main id="GDN-DEMO-001">
+    <img class="bloom" src="assets/flower.png" alt="" width="112" height="112">
+    <p>Демо-получатель перевода</p>
+    <h1>Garden</h1>
+    <dl>
+      <div><dt>ID получателя</dt><dd>GDN-DEMO-001</dd></div>
+      <div><dt>Валюта счёта</dt><dd>USD</dd></div>
+    </dl>
+    <a href="./">Открыть Garden</a>
+  </main>
+</body>
+</html>

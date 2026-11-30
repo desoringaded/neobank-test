@@ -62,6 +62,7 @@ export class SceneController extends EventTarget {
   #request;
   #pendingState;
   #running = false;
+  #active = true;
   #unavailable = false;
   #reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -99,6 +100,17 @@ export class SceneController extends EventTarget {
 
   start() { this.#advance(); }
 
+  setActive(active) {
+    if (this.#active === active) return;
+    this.#active = active;
+    if (!active) {
+      this.#player?.pause();
+      return;
+    }
+    if (this.#player && !this.#player.ended && !this.#unavailable) this.#play(this.#player);
+    this.#advance();
+  }
+
   setRoute(route) {
     if (route === this.#route) return;
     this.#route = route;
@@ -118,10 +130,10 @@ export class SceneController extends EventTarget {
   }
 
   async #advance() {
-    if (this.#running || this.#unavailable) return;
+    if (this.#running || this.#unavailable || !this.#active) return;
     this.#running = true;
     try {
-      while (!this.#unavailable && (this.#pendingState = this.#next())) {
+      while (this.#active && !this.#unavailable && (this.#pendingState = this.#next())) {
         this.#request = new AbortController();
         try {
           await this.#enter(this.#pendingState, this.#request.signal);
@@ -220,6 +232,7 @@ export class SceneController extends EventTarget {
   }
 
   #play(video) {
+    if (!this.#active) return;
     video.play().catch(error => {
       if (this.#player === video && error.name !== 'AbortError') this.#fallback(error);
     });

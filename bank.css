@@ -263,3 +263,8 @@
   .money-form .primary{margin-top:auto;flex:none}
   .money-form .number-pad{flex:none}
 }
+
+.history-account { margin:-11px 0 18px;color:#c4b6c1;font-size:15px; }
+.bank-line > b { min-width:0;max-width:68%;overflow-wrap:anywhere;text-align:right; }
+.entry-row > span b { overflow-wrap:anywhere; }
+.result-amount,.receipt-hero strong { max-width:100%;overflow-wrap:anywhere; }

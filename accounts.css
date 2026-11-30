@@ -1,0 +1,141 @@
+.account-heading {
+  position: absolute;
+  z-index: 3;
+  top: 77px;
+  left: 93px;
+  right: 93px;
+  margin: 0;
+}
+.account-switch {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+}
+.account-position {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 8px;
+}
+.account-position img { display: block; }
+.position-variant { display: none; }
+.screen:is([data-account="savings"],[data-account="crypto"]) .account-position img { display: none; }
+.screen:is([data-account="savings"],[data-account="crypto"]) .position-variant {
+  display: flex;
+  width: 22px;
+  align-items: center;
+  justify-content: space-between;
+}
+.position-variant i { width: 4px; height: 4px; border-radius: 50%; background: #fff8; }
+[data-account="savings"] .position-variant i:first-child,
+[data-account="crypto"] .position-variant i:last-child { width: 8px; height: 8px; background: white; }
+.account-label { color: #ffffff80; font-size: 18px; font-weight: 400; line-height: 22px; }
+.account-balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 180px;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: 32.768px;
+  font-weight: 600;
+  letter-spacing: -.65px;
+  line-height: 39px;
+  font-variant-numeric: tabular-nums;
+}
+.account-balance.wide { min-width: 0; font-size: 26px; }
+.account-balance.long { font-size: 21px; letter-spacing: -.8px; }
+.account-options {
+  position: absolute;
+  z-index: 6;
+  top: 174px;
+  left: 50%;
+  width: 270px;
+  padding: 6px;
+  transform: translateX(-50%);
+  border: 1px solid #ffffff24;
+  border-radius: 24px;
+  background: #141319db;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 8px 24px #0003;
+}
+.account-options[hidden], .account-options button[hidden] { display: none; }
+.account-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 7px 12px;
+  text-align: left;
+  border-radius: 18px;
+}
+.account-options button:hover, .account-options button:focus-visible { background: #ffffff0f; }
+.account-options button::before {
+  content: '';
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  background: #311627 url('assets/scenes/intro-poster.webp') center / cover;
+}
+.account-options [data-select-account="savings"]::before { background-image: url('assets/scenes/savings.webp'); }
+.account-options [data-select-account="crypto"]::before { background-image: url('assets/scenes/crypto.webp'); }
+.account-options button span { flex: 1; font-size: 15px; }
+.account-options button small { display: block; margin-top: 3px; color: #ffffff91; font-size: 12px; }
+.account-options button svg { width: 16px; }
+.account-options button:not([aria-current="true"]) svg { visibility: hidden; }
+
+.home-scroll { touch-action: pan-y pinch-zoom; }
+.home-content { user-select: none; -webkit-user-select: none; }
+.scene > :is(video, .poster, .intro-poster, .account-media) {
+  transform: translateX(calc(var(--scene-origin, 0%) + var(--account-shift, 0%)));
+  transition: transform .48s cubic-bezier(.22, 1, .36, 1);
+}
+.account-media {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: 0;
+  background: #030507;
+  overflow: hidden;
+}
+.account-media[data-account-media="savings"] { --scene-origin: -100%; --media-top: 33px; }
+.account-media[data-account-media="savings"]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--media-top);
+  background: url('assets/scenes/savings.webp') top center / 100% auto no-repeat;
+  transform: scaleY(-1);
+}
+.account-media[data-account-media="crypto"] { --scene-origin: 100%; }
+.account-media img, .scene .account-media video {
+  position: absolute;
+  inset: var(--media-top, 0px) auto auto 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 941 / 1672;
+  object-fit: cover;
+}
+.scene .account-media video { opacity: 0; }
+.scene .account-media video[data-playing] { opacity: 1; }
+.screen[data-account-drag] .scene > :is(video, .poster, .intro-poster, .account-media) { transition: none; }
+.actions [hidden], .home-content .offer[hidden] { display: none; }
+.screen:is([data-account="savings"], [data-account="crypto"]) .actions {
+  left: 70px;
+  right: 70px;
+  top: 548px;
+}
+.screen:is([data-account="savings"], [data-account="crypto"]) .actions button { margin-top: 0; }
+.offer .offer-plus { width: 24px; height: 24px; flex: none; stroke-width: 1.8; }
+.offer:hover .offer-plus { transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) {
+  .scene > :is(video, .poster, .intro-poster, .account-media) { transition: none; }
+}

@@ -1,0 +1,225 @@
+/* A camera preview occupies the whole device, behind the status bar. */
+.screen .overlay.qr-overlay {
+  z-index: 5;
+  display: block;
+  background: #171610;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.screen .overlay.qr-overlay[hidden] { display: none; }
+.screen .qr-overlay .sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: none;
+}
+.screen .qr-overlay .sheet::before,
+.screen .qr-overlay .sheet::after,
+.screen .qr-overlay .sheet-handle { display: none; }
+.screen .qr-overlay .sheet-head {
+  position: absolute;
+  z-index: 3;
+  top: 69px;
+  right: 20px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0;
+}
+.qr-overlay #sheet-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.screen .qr-overlay .sheet-head .close {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0;
+  position: static;
+  color: white;
+  border-radius: 50%;
+  background: #201d1b62;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px #fff3;
+}
+.screen .qr-overlay #sheet-content, .qr-panel,
+.qr-camera-view, .qr-share-view {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.qr-tabs {
+  position: absolute;
+  z-index: 2;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 3px;
+  border-radius: 38px;
+  background: #18171670;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px #fff3;
+}
+.qr-tabs button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 32px;
+  color: #fff;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1;
+}
+.qr-tabs [aria-selected="true"] { background: #fff; color: #211a20; }
+.qr-camera-view { background: #302821; }
+.qr-camera-photo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  animation: qr-handheld 7s ease-in-out infinite alternate;
+}
+.qr-camera-view::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #130f134f, transparent 25%, transparent 66%, #08070685);
+}
+.qr-reticle {
+  position: absolute;
+  z-index: 1;
+  top: 49.3%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: 224px;
+  height: 224px;
+  border-radius: 22px;
+  filter: drop-shadow(0 1px 2px #33211866);
+}
+.qr-reticle i {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border: solid #fff;
+  --r: 15px;
+  transition: border-color .25s;
+}
+.qr-reticle i:nth-child(1) { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: var(--r) 0 0 0; }
+.qr-reticle i:nth-child(2) { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 var(--r) 0 0; }
+.qr-reticle i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 var(--r); }
+.qr-reticle i:nth-child(4) { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 var(--r) 0; }
+.qr-reticle.is-detected i { border-color: #dcffe6; }
+.qr-reticle.is-detected { cursor: default; }
+.qr-laser {
+  position: absolute;
+  inset: 12% 6% auto;
+  height: 2px;
+  border-radius: 100%;
+  background: linear-gradient(90deg,transparent,#fafff6 20% 80%,transparent);
+  box-shadow: 0 1px 12px #fafff68a;
+  animation: qr-scan 1.6s ease-in-out infinite alternate;
+}
+.qr-reticle.is-detected .qr-laser { display: none; }
+.qr-camera-footer, .qr-share-footer { position: absolute; z-index: 1; bottom: 43px; left: 24px; right: 24px; }
+.qr-camera-guide {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #1d191b80;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-align: center;
+  font-size: 14px;
+}
+.qr-bill {
+  padding: 17px 16px 15px;
+  border-radius: 27px;
+  background: #1b17198c;
+  backdrop-filter: blur(26px) saturate(1.15);
+  -webkit-backdrop-filter: blur(26px) saturate(1.15);
+  box-shadow: inset 0 0 0 1px #fff3;
+  animation: qr-bill-in .25s ease-out;
+}
+.qr-bill[hidden] { display: none; }
+.qr-bill-info {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 3px 12px;
+  padding: 0 3px 13px;
+}
+.qr-bill-info span { grid-area: 1 / 1 / 2 / 3; font-size: 13px; color: #fff9; }
+.qr-bill-info strong, .qr-bill-info b { font-size: 22px; font-weight: 550; letter-spacing: -.8px; }
+.qr-cta {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 25px;
+  background: #fff;
+  color: #231d21;
+  font-size: 15px;
+  font-weight: 600;
+}
+.qr-feedback:not(:empty) {
+  display: block;
+  margin: 10px 3px 0;
+  font-size: 13px;
+  color: #fff;
+  text-align: center;
+}
+.qr-share-view {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at 13% 0%,#65384d,transparent 56%),linear-gradient(155deg,#392738,#151219 65%,#181219);
+}
+.qr-personal { width: min(280px,80vw); }
+.qr-personal h3 { margin: 0 0 26px; font-size: 32px; font-weight: 550; letter-spacing: -1.4px; }
+.qr-code-card {
+  width: 250px;
+  max-width: 100%;
+  padding: 8px;
+  margin: 0 auto 22px;
+  border-radius: 26px;
+  background: white;
+  box-shadow: 0 15px 60px #0d070e3c;
+}
+.qr-code-card img { width: 100%; height: auto; display: block; border-radius: 14px; }
+.qr-personal strong { display: block; overflow-wrap: anywhere; font-size: 20px; font-weight: 550; }
+.qr-overlay .qr-personal p { color: #d7c6d3; margin: 5px 0 0; }
+@keyframes qr-handheld {
+  from { transform: scale(1.025) translate(-.24%,.12%) rotate(-.16deg); }
+  to { transform: scale(1.036) translate(.34%,-.26%) rotate(.14deg); }
+}
+@keyframes qr-scan { to { top: 87%; } }
+@keyframes qr-bill-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .qr-camera-photo, .qr-laser, .qr-bill { animation: none; }
+}

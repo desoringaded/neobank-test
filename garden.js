@@ -1,5 +1,8 @@
 import { SceneController } from './scene.js';
-import { bank, installBank, recordOperation, recipients, activeCards, selectedCard, masked } from './bank.js';
+import { installBank } from './bank.js';
+import { installAccounts } from './accounts.js';
+import { createPayments } from './payments.js';
+import { createQr } from './qr.js';
 import { installGlass } from './glass.js';
 
 const clip = name => 'assets/scenes/' + name + '.mp4';
@@ -44,89 +47,55 @@ const dashboard = document.querySelector('.dashboard');
 const content = document.querySelector('#sheet-content');
 const title = document.querySelector('#sheet-title');
 const closeButton = document.querySelector('.close');
-const transferButton = document.querySelector('[data-open=transfer]');
-const titles = { topup: 'Пополнить', transfer: 'Перевести', qr: 'QR карты', staking: 'Стейкинг USDT' };
+const sheet = overlay.querySelector('.sheet');
 const bankPanels = new Set(['cards', 'choose', 'history', 'profile', 'notifications']);
-let draftTransfer;
 const openBank = installBank();
+let scene;
+const accounts = installAccounts(id => scene?.setActive(id === 'main' && !document.hidden));
+document.addEventListener('visibilitychange', () => scene?.setActive(accounts.id === 'main' && !document.hidden));
 let opener;
 let panel;
-const money = value => (value / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const row = (label, value) => '<div class="row"><span>' + label + '</span><strong>' + value + '</strong></div>';
 
-function sourceCardField() {
-  const available = activeCards().filter(card => !card.frozen);
-  const currentId = selectedCard()?.id;
-  const options = available.map(card => `<option value="${card.id}" ${card.id === currentId ? 'selected' : ''}>Карта ${masked(card.id)}</option>`);
-  return '<label for="source">Карта списания</label><select id="source" name="source">' + options.join('') + '</select>';
+const payments = createPayments({ content, title, overlay, complete, dismiss });
+const qr = createQr({ content, title, overlay, complete, dismiss });
+
+function panelRoute() {
+  const match = /^#(transfer|topup|qr|staking)(?:\/(main|savings|crypto))?$/.exec(location.hash);
+  return match ? { key: match[1], accountId: match[2] || 'main' } : null;
 }
 
-function moneyForm(isTransfer) {
-  const keys = ['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(key =>
-    `<button type="button" data-digit="${key}" aria-label="${key === '⌫' ? 'Стереть цифру' : key}">${key}</button>`).join('');
-  return `<form novalidate class="money-form">
-    <div class="amount-block">
-      <label for="amount">Сумма</label>
-      <div class="amount-field"><span aria-hidden="true">$</span>
-        <input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0" aria-describedby="available amount-error">
-      </div>
-      <small id="available">На основном счёте ${money(bank.balance)} $</small>
-      <small id="amount-error" role="status"></small>
-    </div>
-    ${isTransfer ? '<label for="recipient">Получатель</label><select id="recipient" name="recipient">' +
-      recipients.map(name => '<option>' + name + '</option>').join('') + '</select>' + sourceCardField() : ''}
-    <button class="primary">${isTransfer ? 'Продолжить' : 'Пополнить счёт'}</button>
-    <div class="number-pad" role="group" aria-label="Цифровая клавиатура">${keys}</div>
-  </form>`;
-}
-
-function showPanel(key, trigger) {
-  if (key === 'home') { document.querySelector('.home-scroll').scrollTo({top:0,behavior:'smooth'}); return; }
-  if (bankPanels.has(key)) {
-    openBank(key);
-    return;
-  }
+function showPanel(key, accountId) {
+  accounts.select(accountId);
   panel = key;
-  const isTransfer = key === 'transfer';
-  overlay.classList.toggle('transfer-overlay', isTransfer);
-  overlay.classList.toggle('money-overlay', isTransfer || key === 'topup');
-  overlay.classList.remove('transfer-leaving');
-  overlay.inert = false;
-  screen.dataset.view = isTransfer ? 'transfer' : 'home';
-  opener = trigger;
-  title.textContent = titles[key];
-  let html;
-  switch (key) {
-    case 'qr':
-      html = '<img class="qr-image" src="assets/card-qr.svg" alt="QR-код со ссылкой на демо-карту GARDEN"><p>Отсканируйте код, чтобы открыть демо-карту GARDEN.</p>';
-      break;
-    case 'staking':
-      html = row('Актив', 'USDT') + row('Ставка в макете', 'до 18%') + '<p>Предпросмотр предложения. Открытие счёта появится в следующей версии.</p>';
-      break;
-    default:
-      draftTransfer = null;
-      if (isTransfer && !activeCards().some(card => !card.frozen)) {
-        html = '<p>Для перевода нужна активная карта. Откройте раздел «Карты», чтобы выпустить или разморозить её.</p>';
-        break;
-      }
-      html = moneyForm(isTransfer);
-  }
-  content.innerHTML = html;
   overlay.hidden = false;
+  overlay.inert = false;
+  overlay.classList.remove('transfer-leaving');
+  overlay.classList.toggle('transfer-overlay', key === 'transfer' && accountId === 'main');
+  overlay.classList.toggle('money-overlay', key === 'transfer' || key === 'topup');
+  screen.dataset.view = key === 'transfer' ? 'transfer' : 'sheet';
   dashboard.inert = true;
-  const focusTarget = content.querySelector('#amount') || (overlay.classList.contains('money-overlay') ? closeButton : overlay.querySelector('.sheet-handle'));
-  focusTarget.focus({ preventScroll: true });
-}
-function closePanel(keepDashboardHidden = false) {
-  if (panel === 'transfer') {
-    screen.dataset.view = keepDashboardHidden ? 'returning' : 'home';
-    overlay.inert = true;
-    overlay.classList.add('transfer-leaving');
-  } else {
-    overlay.hidden = true;
+  sheet.scrollTop = 0;
+  if (key === 'transfer' || key === 'topup') payments.open(key, accountId);
+  else if (key === 'qr') qr.open();
+  else {
+    title.textContent = 'Стейкинг USDT';
+    content.innerHTML = '<div class="row"><span>Актив</span><strong>USDT</strong></div><div class="row"><span>Ставка в макете</span><strong>до 18%</strong></div><p>Демонстрационное предложение стейкинга USDT.</p>';
   }
+  if (!overlay.contains(document.activeElement)) {
+    const first = content.querySelector('input,button') || (closeButton.offsetHeight ? closeButton : sheet);
+    first.focus({ preventScroll: true });
+  }
+}
+
+function closePanel(animate = false) {
+  if (panel === 'qr') qr.close();
+  const fadeOut = animate && overlay.classList.contains('transfer-overlay');
+  overlay.inert = true;
+  if (fadeOut) overlay.classList.add('transfer-leaving');
+  else overlay.hidden = true;
   panel = null;
-  dashboard.inert = keepDashboardHidden || screen.classList.contains('bank-open');
+  screen.dataset.view = 'home';
+  dashboard.inert = screen.classList.contains('bank-open');
   if (!dashboard.inert) opener?.focus({ preventScroll: true });
 }
 
@@ -138,7 +107,8 @@ overlay.addEventListener('animationend', event => {
 });
 
 function sceneRoute() {
-  return location.hash === '#transfer' ? 'transfer' : 'home';
+  const route = panelRoute();
+  return route?.key === 'transfer' && route.accountId === 'main' ? 'transfer' : 'home';
 }
 
 async function loadLocalClip(src) {
@@ -157,73 +127,75 @@ async function loadLocalClip(src) {
 
 const needsLocalClips = navigator.vendor === 'Apple Computer, Inc.' ||
   /iPhone|iPad|iPod/.test(navigator.userAgent);
-const scene = new SceneController(document.querySelector('.scene'), {
+scene = new SceneController(document.querySelector('.scene'), {
   states, initial: 'intro', route: sceneRoute(),
   loadSource: needsLocalClips ? loadLocalClip : undefined
 });
 
 function syncRoute() {
-  const route = sceneRoute();
-  if (route === 'transfer' && panel !== 'transfer') showPanel('transfer', transferButton);
-  if (route === 'home' && panel === 'transfer') closePanel();
-  scene.setRoute(route);
+  const route = panelRoute();
+  if (route && (panel !== route.key || accounts.id !== route.accountId)) {
+    if (panel) closePanel();
+    showPanel(route.key, route.accountId);
+  } else if (!route && panel) {
+    closePanel(!screen.classList.contains('bank-open'));
+  }
+  scene.setRoute(sceneRoute());
 }
 
-scene.addEventListener('statechange', ({ detail: { view } }) => {
-  if (view === 'transfer' && sceneRoute() === 'transfer' && panel !== 'transfer') {
-    transferButton.removeAttribute('aria-busy');
-    showPanel('transfer', transferButton);
-  } else if (view === 'returning' && panel === 'transfer') {
-    closePanel(true);
-  } else if (view === 'home') {
-    if (panel === 'transfer' && sceneRoute() === 'home') closePanel();
-    else if (screen.dataset.view === 'returning') {
-      screen.dataset.view = 'home';
-      dashboard.inert = screen.classList.contains('bank-open');
-      if (!dashboard.inert) opener?.focus({ preventScroll: true });
-    }
+function complete(entry) {
+  closePanel();
+  openBank('transfer-complete/' + entry.id, true);
+  syncRoute();
+}
+
+function dismiss() {
+  if (!panel || overlay.inert) return;
+  overlay.inert = true;
+  if (history.state?.gardenPanel || history.state?.gardenTransfer) {
+    history.back();
+  } else {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    syncRoute();
   }
-});
+}
 
 window.addEventListener('popstate', syncRoute);
 window.addEventListener('hashchange', syncRoute);
+scene.setActive(accounts.id === 'main' && !document.hidden);
 scene.start();
 syncRoute();
 installGlass(screen);
 
-function dismiss() {
-  if (sceneRoute() === 'transfer') {
-    if (history.state?.gardenTransfer) {
-      history.back();
-    } else {
-      history.replaceState(history.state, '', location.pathname + location.search);
-      syncRoute();
-    }
-    return;
+dashboard.addEventListener('click', event => {
+  const button = event.target.closest('[data-open]');
+  if (!button || dashboard.inert || panel) return;
+  const key = button.dataset.open;
+  if (key === 'home') {
+    document.querySelector('.home-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (bankPanels.has(key)) {
+    openBank(key);
+  } else if (['transfer', 'topup', 'qr', 'staking'].includes(key)) {
+    opener = button;
+    const scroll = document.querySelector('.home-scroll');
+    scroll.scrollTop = 0;
+    const suffix = accounts.id === 'main' ? '' : '/' + accounts.id;
+    history.pushState({ gardenPanel: true }, '', '#' + key + suffix);
+    syncRoute();
   }
-  if (panel && panel !== 'transfer') closePanel();
-}
-document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
-  if (button === transferButton) {
-    document.querySelector('.home-scroll').scrollTop = 0;
-    if (sceneRoute() !== 'transfer') {
-      history.pushState({ gardenTransfer: true }, '', '#transfer');
-      syncRoute();
-    }
-  } else if (sceneRoute() === 'home' && panel !== 'transfer') {
-    showPanel(button.dataset.open, button);
-  }
-}));
+});
 closeButton.addEventListener('click', dismiss);
 overlay.addEventListener('click', event => { if (event.target === overlay) dismiss(); });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && (panel || sceneRoute() === 'transfer')) {
+  if (event.key === 'Escape' && panel) {
+    event.preventDefault();
+    if ((panel === 'transfer' || panel === 'topup') && payments.back()) return;
     dismiss();
     return;
   }
   if (overlay.hidden || overlay.inert) return;
   if (event.key !== 'Tab') return;
-  const controls = [...overlay.querySelectorAll('button, input, select')].filter(el => el.getClientRects().length && !el.disabled);
+  const controls = [...overlay.querySelectorAll('button, input, select')].filter(el => el.tabIndex >= 0 && el.getClientRects().length && !el.disabled);
   const first = controls[0], last = controls.at(-1);
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
@@ -249,61 +221,3 @@ function updateKeyboardInset() {
 }
 window.visualViewport?.addEventListener('resize', updateKeyboardInset);
 window.visualViewport?.addEventListener('scroll', updateKeyboardInset);
-content.addEventListener('input', event => {
-  if (event.target.id !== 'amount') return;
-  event.target.removeAttribute('aria-invalid');
-  content.querySelector('#amount-error').textContent = '';
-});
-content.addEventListener('pointerdown', event => {
-  if (event.target.closest('[data-digit]')) event.preventDefault();
-});
-content.addEventListener('click', event => {
-  const key = event.target.closest('[data-digit]')?.dataset.digit;
-  if (!key) return;
-  const input = content.querySelector('#amount');
-  let start = input.selectionStart;
-  const end = input.selectionEnd;
-  if (key === '⌫' && start === end) start = Math.max(0, start - 1);
-  if (key !== '⌫' && input.value.length - (end-start) >= input.maxLength) return;
-  input.setRangeText(key === '⌫' ? '' : key, start, end, 'end');
-  input.focus({preventScroll:true});
-  input.dispatchEvent(new Event('input', {bubbles:true}));
-});
-content.addEventListener('submit', event => {
-  event.preventDefault();
-  if (panel !== 'transfer' && panel !== 'topup') return;
-  if (panel === 'transfer' && draftTransfer) {
-    if(draftTransfer.amount > bank.balance || !activeCards().some(c => c.id === draftTransfer.cardId && !c.frozen)) { showPanel('transfer',transferButton); return; }
-    const { amount, recipient, cardId } = draftTransfer;
-    draftTransfer = null;
-    const entry = recordOperation('transfer', amount, recipient, cardId);
-    overlay.inert = true;
-    openBank('transfer-complete/' + entry.id, true);
-    syncRoute();
-    return;
-  }
-  const input = event.target.elements.amount;
-  const value = input.value.trim().replace(',', '.');
-  const amount = Math.round(Number(value) * 100);
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(value) || amount <= 0 || (panel === 'transfer' && amount > bank.balance)) {
-    input.setAttribute('aria-invalid','true');
-    content.querySelector('#amount-error').textContent = panel === 'transfer' && amount > bank.balance
-      ? 'На счёте недостаточно денег' : 'Введите сумму больше нуля, до двух знаков после запятой';
-    input.focus({preventScroll:true});
-    return;
-  }
-  if(panel==='transfer'){
-    const recipient=event.target.elements.recipient.value;
-    if(!recipients.includes(recipient))return;
-    const cardId=event.target.elements.source.value;
-    if (!activeCards().some(c => c.id === cardId && !c.frozen)) return;
-    draftTransfer={amount,recipient,cardId};title.textContent='Проверить перевод';
-    content.innerHTML=row('Получатель',recipient)+row('Сумма',money(amount)+' $')+row('Счёт','Основной · USD')+row('Карта',masked(cardId))+row('Комиссия','0,00 $')+'<form><button class="primary">Подтвердить перевод</button><button type="button" class="bank-link" data-edit>Изменить</button></form>';
-    content.querySelector('[data-edit]').addEventListener('click',()=>{showPanel('transfer',transferButton);content.querySelector('#recipient').value=recipient;content.querySelector('#amount').value=value;content.querySelector('[name=source]').value=cardId;});
-    content.querySelector('.primary').focus();return;
-  }
-  recordOperation('topup', amount);
-  title.textContent = 'Готово';
-  content.innerHTML = row('Сумма', money(amount) + ' $') + '<p>Демо-операция добавлена в историю.</p>';
-  closeButton.focus();
-});

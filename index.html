@@ -11,6 +11,10 @@
   <link rel="preload" as="image" href="assets/scenes/intro-poster.webp">
   <link rel="stylesheet" href="garden.css">
   <link rel="stylesheet" href="bank.css">
+  <link rel="stylesheet" href="accounts.css">
+  <link rel="stylesheet" href="surfaces.css">
+  <link rel="stylesheet" href="payments.css">
+  <link rel="stylesheet" href="qr.css">
 </head>
 <body>
   <svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -41,9 +45,18 @@
           <div class="home-scroll"><div class="home-content">
           <header>
             <button class="glass orb profile" type="button" data-open="profile" aria-label="Профиль"><svg><use href="#profile"/></svg></button>
-            <button class="glass account" type="button" data-open="choose" aria-label="Выбрать карту"><span>Карта ··5312</span><img src="assets/caret.svg" alt=""></button>
+            <h1 class="account-heading">
+              <button type="button" class="account-switch" aria-expanded="false" aria-controls="account-options" aria-label="Выбрать счёт">
+                <span class="account-position" aria-hidden="true">
+                  <img src="assets/account-position.svg" width="22" height="8" alt="">
+                  <span class="position-variant"><i></i><i></i><i></i></span>
+                </span>
+                <span class="account-label">Основной счёт</span>
+                <span class="account-balance"><span id="balance">12 000,32</span><span class="currency">$</span></span>
+              </button>
+            </h1>
+            <div class="account-options" id="account-options" aria-label="Выбор счёта" role="group" hidden></div>
             <button class="glass orb bell" type="button" data-open="notifications" aria-label="Уведомления"><svg><use href="#bell"/></svg><span class="bell-dot" aria-hidden="true" hidden></span></button>
-            <span class="balance-caption">Основной счёт</span><h1 class="balance"><span id="balance">12 000,32</span><span class="currency"> $</span></h1>
           </header>
           <div class="actions" role="group" aria-label="Операции">
             <button type="button" data-open="topup"><span class="glass orb"><svg><use href="#plus"/></svg></span><span>Пополнить</span></button>
@@ -51,7 +64,7 @@
             <button type="button" data-open="qr"><span class="glass orb"><svg><use href="#qr"/></svg></span><span>QR</span></button>
           </div>
           <button class="offer" type="button" data-open="staking">
-            <img class="coin" src="assets/tether.webp" alt=""><span class="offer-copy"><strong>Стейкинг USDT до 18%</strong><small>Откройте счет прямо сейчас</small></span><img class="accent" src="assets/staking-transfer.svg" alt="">
+            <img class="coin" src="assets/tether.webp" alt=""><span class="offer-copy"><strong>Стейкинг USDT до 18%</strong><small>Откройте счёт прямо сейчас</small></span><svg class="accent offer-plus" aria-hidden="true"><use href="#plus"/></svg>
           </button>
           <section class="home-ledger" aria-label="Последние переводы">
             <div class="ledger-title"><h2>Переводы</h2><button type="button" data-bank="history">Все операции ›</button></div>

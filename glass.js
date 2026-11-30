@@ -1,6 +1,39 @@
+// Refract the composited page at each surface edge, including scrolling text
+// and moving media. WebKit uses its native backdrop blur and the shared rim.
+function installSurfaceFilters(screen) {
+  if (!window.chrome || !CSS.supports('backdrop-filter', 'url("#garden-glass")')) return;
+  const defs = document.querySelector('.definitions defs');
+  const surfaces = [
+    { kind: 'dock', depth: 12, dispersion: .25 },
+    { kind: 'tab', depth: 8, dispersion: .2 },
+    { kind: 'sheet', depth: 20, dispersion: 2 }
+  ];
+  for (const { kind, depth, dispersion } of surfaces) {
+    const id = 'garden-glass-' + kind;
+    const map = new URL('./assets/' + kind + '-refraction.png', import.meta.url).href;
+    // Split the three wavelengths only at the curved edge. The neutral
+    // centre of the displacement map leaves text and colours undisturbed.
+    const channels = [
+      ['R', depth - dispersion, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0'],
+      ['G', depth, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0'],
+      ['B', depth + dispersion, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0']
+    ].map(([name, scale, matrix]) =>
+      `<feDisplacementMap in="SourceGraphic" in2="rim" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>
+       <feColorMatrix type="matrix" values="${matrix} 0 0 0 1 0" result="${name}"/>`
+    ).join('');
+    defs.insertAdjacentHTML('beforeend', `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage href="${map}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="rim"/>
+      ${channels}
+      <feBlend in="R" in2="G" mode="screen" result="RG"/><feBlend in="RG" in2="B" mode="screen"/>
+    </filter>`);
+    screen.style.setProperty('--' + kind + '-refraction', 'url("#' + id + '")');
+  }
+}
+
 // Sample one shared copy of the live scene, including the same dissolve as
 // the players. Downsampling and interpolating the copy softens only the glass.
 export function installGlass(screen) {
+  installSurfaceFilters(screen);
   const scene = screen.querySelector('.scene');
   const dashboard = screen.querySelector('.dashboard');
   const lenses = [...dashboard.querySelectorAll('.glass:not(.dock)')].map(element => ({
@@ -94,7 +127,8 @@ export function installGlass(screen) {
     context.clearRect(0, 0, canvas.width, canvas.height);
     const current = scene.querySelector('.scene-current');
     const dashboardOpacity = Number(getComputedStyle(dashboard).opacity);
-    if (screen.classList.contains('bank-open') || screen.classList.contains('home-scrolled') || !current || current.readyState < 2 || dashboardOpacity < .002) {
+    const mainScene = (!screen.dataset.account || screen.dataset.account === 'main') && !screen.hasAttribute('data-account-drag');
+    if (!mainScene || screen.classList.contains('bank-open') || screen.classList.contains('home-scrolled') || !current || current.readyState < 2 || dashboardOpacity < .002) {
       delete screen.dataset.optics;
       return;
     }
