@@ -148,11 +148,12 @@
 
 /* Carets and glass highlights indicate input focus without a rectangular ring. */
 .screen :is(input,textarea,select):focus { outline:none; box-shadow:none; }
+.screen summary { -webkit-tap-highlight-color:transparent; }
 .screen summary:focus,
 .screen :is(button,input,textarea,select,summary):focus-visible,
 .screen :is(.xe-select,.pay-hub .cx-search):focus-within { outline:none; }
 .screen input:not([readonly]), .screen textarea:not([readonly]) { caret-color:hsl(var(--glass-hue) 65% 82%); }
-.screen :is(.cx-search,.prd-field,.xe-text,.xe-select,.pay-field):focus-within {
+.screen :is(.cx-search,.prd-field,.xe-text,.pay-field):focus-within {
   background-color:rgb(var(--glass-color) / 8%);
 }
 .screen :is(button,summary):focus-visible { box-shadow:inset 0 0 0 999px rgb(var(--glass-color) / 9%), inset 0 -1px rgb(var(--glass-color) / 56%); }
