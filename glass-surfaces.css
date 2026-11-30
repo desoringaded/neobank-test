@@ -40,7 +40,7 @@
 .screen .qr-overlay[data-qr-mode="share"] { background:transparent; }
 
 /* Keep the internal controls optically lighter than their parent sheet. */
-.screen :is(.overlay:not(.qr-overlay), .bank-flow-sheet) :is(.cx-tile, .cx-card, .cx-search, .cx-field, .xe-box, .prd-option, .prd-facts, .prd-field, .pay-option, .pay-party, .pay-details) {
+.screen :is(.overlay:not(.qr-overlay), .bank-flow-sheet) :is(.cx-tile, .cx-card, .cx-search, .cx-field, .xe-box, .prd-option, .prd-facts, .prd-field, .pay-option, .pay-party) {
   background:var(--glass-panel);
   box-shadow:var(--glass-rim);
 }
@@ -98,11 +98,6 @@
 .history-period-options button { width:100%; min-height:42px; display:flex; align-items:center; justify-content:space-between; padding:0 10px; text-align:left; border-radius:13px; font-size:14px; }
 .history-period-options [aria-pressed="true"] { background:#ffdfef1f; }
 .history-period-options button:focus-visible { outline-offset:-2px; }
-.history-feed .entry-row, .home-ledger .entry-row { padding-inline:10px; border-radius:17px; }
-.history-feed .entry-row + .entry-row, .home-ledger .entry-row + .entry-row { margin-top:4px; }
-.history-feed .entry-row { background:linear-gradient(140deg,#ffe4f312,#ffe4ff04); box-shadow:inset 0 1px #fff1; }
-.history-feed .entry-row .monogram, .home-ledger .entry-row .monogram { box-shadow:inset 0 1px #ffffff20; }
-
 .screen.has-search-keyboard { --search-keyboard-height:230px; }
 .screen.has-search-keyboard:has(.search-keyboard[data-layout="decimal"]) { --search-keyboard-height:268px; }
 .screen.has-search-keyboard .bank-page:not(.bank-flow) .bank-scroll { padding-bottom:calc(var(--keyboard-inset) + 32px); }

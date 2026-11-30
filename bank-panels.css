@@ -22,10 +22,8 @@
 .bank-flow-sheet .history-tabs { flex-wrap:wrap; }
 .bank-flow-sheet .bank-note { overflow-wrap:anywhere; }
 
-/* The same transaction card is reused in every chronological list. */
+/* Use the same transaction rows in every chronological list. */
 .screen .entry-row {
-  background:linear-gradient(145deg,#ffffff10,#ffffff03 72%),rgb(16 12 23 / 24%);
-  box-shadow:inset 0 1px #ffffff18,inset 0 0 0 1px #ffffff08;
   padding:12px 13px;
   min-height:68px;
   border-radius:17px;
