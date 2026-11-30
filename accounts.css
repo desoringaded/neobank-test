@@ -95,7 +95,7 @@
 .home-content { user-select: none; -webkit-user-select: none; }
 .scene > :is(video, .poster, .intro-poster, .account-media) {
   transform: translateX(calc(var(--scene-origin, 0%) + var(--account-shift, 0%)));
-  transition: transform .48s cubic-bezier(.22, 1, .36, 1);
+  transition: transform var(--account-settle);
 }
 .account-media {
   position: absolute;
@@ -126,16 +126,47 @@
 }
 .scene .account-media video { opacity: 0; }
 .scene .account-media video[data-playing] { opacity: 1; }
-.screen[data-account-drag] .scene > :is(video, .poster, .intro-poster, .account-media) { transition: none; }
-.actions [hidden], .home-content .offer[hidden] { display: none; }
-.screen:is([data-account="savings"], [data-account="crypto"]) .actions {
-  left: 70px;
-  right: 70px;
-  top: 548px;
+.screen { --account-settle: 320ms cubic-bezier(.22, 1, .36, 1); }
+.screen[data-account-drag] { --account-settle: 0s; }
+.home-content .offer[hidden] { display: none; }
+
+/* Both the action geometry and the icon blend follow the same normalized
+   horizontal progress as the artwork, including cancelled swipes. */
+.actions {
+  --account-progress: 0;
+  --weight-savings: max(0, var(--account-progress));
+  --weight-crypto: max(0, calc(0 - var(--account-progress)));
+  --side: max(var(--weight-savings), var(--weight-crypto));
+  --weight-main: calc(1 - var(--side));
 }
-.screen:is([data-account="savings"], [data-account="crypto"]) .actions button { margin-top: 0; }
+.actions button {
+  transform: translate(calc(var(--action-x, 0px) * var(--side)), calc(var(--action-y, 0px) * var(--side)));
+  transition: transform var(--account-settle);
+}
+.actions button:nth-child(1) { --action-x: 48px; --action-y: 26px; }
+.actions button:nth-child(2) { --action-x: 82px; --action-y: -16px; }
+.actions button:nth-child(3) {
+  opacity: var(--weight-main);
+  transition: opacity var(--account-settle), visibility 0s;
+}
+.actions button:nth-child(3) .action-variant { opacity: 1; }
+.screen:not([data-account-drag]) .actions button[inert] {
+  visibility: hidden;
+  transition: opacity var(--account-settle), visibility 0s 320ms;
+}
+.actions .action-captions { display: grid; place-items: center; }
+.actions .action-variant {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  opacity: var(--weight);
+  pointer-events: none;
+  transition: opacity var(--account-settle);
+}
+.screen[data-account-drag] .actions button:active .glass { transform: none; }
 .offer .offer-plus { width: 24px; height: 24px; flex: none; stroke-width: 1.8; }
 .offer:hover .offer-plus { transform: scale(1.08); }
 @media (prefers-reduced-motion: reduce) {
-  .scene > :is(video, .poster, .intro-poster, .account-media) { transition: none; }
+  .screen { --account-settle: 0s; }
+  .screen .actions button[inert] { transition-delay: 0s; }
 }

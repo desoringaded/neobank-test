@@ -23,6 +23,36 @@ const icon = name => name === 'transfer'
   ? '<img src="assets/transfer.svg" width="24" height="24" alt="">'
   : '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
 
+// Keep the same button, lens and glyph nodes throughout a gesture. Only the
+// blend weight changes when the neighboring account comes into view.
+function prepareActions(actions) {
+  actions.forEach((button, slot) => {
+    const lens = button.querySelector('.orb');
+    const caption = button.lastElementChild;
+    caption.classList.add('action-captions');
+    for (const [parent, part] of [[lens, 1], [caption, 0]]) {
+      const variants = new Map();
+      for (const page of pages) {
+        const value = page.actions[slot]?.[part];
+        if (!value) continue;
+        if (!variants.has(value)) variants.set(value, []);
+        variants.get(value).push('var(--weight-' + page.id + ')');
+      }
+      const nodes = [];
+      for (const [value, weights] of variants) {
+        const node = document.createElement('span');
+        node.className = 'action-variant';
+        node.style.setProperty('--weight', 'calc(' + weights.join(' + ') + ')');
+        node.setAttribute('aria-hidden', 'true');
+        if (part === 1) node.innerHTML = icon(value);
+        else node.textContent = value;
+        nodes.push(node);
+      }
+      parent.replaceChildren(...nodes);
+    }
+  });
+}
+
 function addMedia(scene) {
   const players = new Map();
   for (const page of pages) {
@@ -58,18 +88,26 @@ function addMedia(scene) {
 export function installAccounts(onAccountChange = () => {}) {
   const screen = document.querySelector('.screen');
   const viewport = screen.querySelector('.home-scroll');
-  const scroller = screen.querySelector('.home-content');
   const switcher = screen.querySelector('.account-switch');
   const label = switcher.querySelector('.account-label');
   const balance = switcher.querySelector('.account-balance');
   const options = screen.querySelector('.account-options');
-  const actions = [...screen.querySelectorAll('.actions > button')];
+  const actionBar = screen.querySelector('.actions');
+  const actions = [...actionBar.children];
+  prepareActions(actions);
   const stakeOffer = screen.querySelector('.offer');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const players = addMedia(screen.querySelector('.scene'));
+  const scene = screen.querySelector('.scene');
+  const players = addMedia(scene);
+  const originFrame = scene.querySelector('[data-account-media="savings"]');
   let index = 1;
   let gesture;
-  let ignoreClickUntil = 0;
+  let suppressSwipeClick = false;
+
+  function position(value) {
+    scene.style.setProperty('--account-shift', value * 100 + '%');
+    actionBar.style.setProperty('--account-progress', value);
+  }
 
   function updatePlayers() {
     for (const [id, video] of players) {
@@ -108,24 +146,22 @@ export function installAccounts(onAccountChange = () => {}) {
     else if (restoreFocus) switcher.focus({ preventScroll: true });
   }
 
-  function select(id, animate = true) {
+  function select(id) {
     const nextIndex = pages.findIndex(page => page.id === id);
     if (nextIndex < 0) return;
-    const direction = nextIndex - index;
+    if (screen.dataset.account === id) { menu(false); return; }
     index = nextIndex;
     const page = pages[index];
     delete screen.dataset.accountDrag;
     screen.dataset.account = page.id;
     onAccountChange(page.id);
-    screen.style.setProperty('--account-shift', (1 - index) * 100 + '%');
+    position(1 - index);
     viewport.scrollTop = 0;
     for (let i = 0; i < actions.length; i++) {
       const action = page.actions[i];
       const button = actions[i];
-      button.hidden = !action;
-      if (!action) continue;
-      button.querySelector('.orb').innerHTML = icon(action[1]);
-      button.lastElementChild.textContent = action[0];
+      button.inert = !action;
+      if (action) button.setAttribute('aria-label', action[0]);
     }
     stakeOffer.hidden = page.id === 'savings';
     const ledger = screen.querySelector('.home-ledger');
@@ -136,14 +172,6 @@ export function installAccounts(onAccountChange = () => {}) {
     menu(false);
     updatePlayers();
     refresh();
-    if (direction && animate && !reducedMotion.matches) {
-      for (const element of [label, balance, screen.querySelector('.actions'), screen.querySelector('.home-ledger')]) {
-        element.animate(
-          [{ opacity: .3, transform: 'translateX(' + Math.sign(direction) * 12 + 'px)' }, { opacity: 1, transform: 'none' }],
-          { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }
-        );
-      }
-    }
   }
 
   for (const page of pages) {
@@ -183,8 +211,9 @@ export function installAccounts(onAccountChange = () => {}) {
   // Browser vertical pan and pinch-zoom stay native. Capture only after the
   // horizontal gesture wins, so taps on the account title still open its menu.
   viewport.addEventListener('pointerdown', event => {
+    suppressSwipeClick = false;
     if (!event.isPrimary || event.button !== 0 || !options.hidden) return;
-    if (event.target.closest('button:not(.account-switch), input, select')) return;
+    if (event.target.closest('button:not(.account-switch):not(.actions button), input, select')) return;
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, horizontal: false };
   });
   viewport.addEventListener('pointermove', event => {
@@ -194,26 +223,29 @@ export function installAccounts(onAccountChange = () => {}) {
     if (!gesture.horizontal) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.2) { gesture = undefined; return; }
+      // A second swipe can start during settling. Start it at the scene's
+      // actual on-screen position instead of its previous animation target.
+      gesture.width = viewport.getBoundingClientRect().width;
+      const transform = new DOMMatrixReadOnly(getComputedStyle(originFrame).transform);
+      gesture.start = 1 + transform.m41 / originFrame.offsetWidth;
       gesture.horizontal = true;
       viewport.setPointerCapture(event.pointerId);
       screen.dataset.accountDrag = '';
     }
-    const width = viewport.getBoundingClientRect().width;
-    const progress = Math.max(1 - (pages.length - 1), Math.min(1, (1 - index) + dx / width));
-    screen.style.setProperty('--account-shift', progress * 100 + '%');
+    position(Math.max(-1, Math.min(1, gesture.start + dx / gesture.width)));
   });
   function finishGesture(event) {
     if (gesture?.id !== event.pointerId) return;
     if (gesture.horizontal) {
       const dx = event.clientX - gesture.x;
-      const width = viewport.getBoundingClientRect().width;
+      const width = gesture.width;
       const fast = Math.abs(dx) > width * .065 && Math.abs(dx) / Math.max(1, event.timeStamp - gesture.time) > .4;
       const change = event.type === 'pointerup' && (Math.abs(dx) > width * .15 || fast);
       const next = change && pages[index - Math.sign(dx)];
       delete screen.dataset.accountDrag;
-      ignoreClickUntil = performance.now() + 100;
+      suppressSwipeClick = true;
       if (next) select(next.id);
-      else screen.style.setProperty('--account-shift', (1 - index) * 100 + '%');
+      else position(1 - index);
     }
     gesture = undefined;
   }
@@ -224,8 +256,9 @@ export function installAccounts(onAccountChange = () => {}) {
     // bubbles here when the scroller takes capture for a horizontal swipe.
     if (event.target === viewport) finishGesture(event);
   });
-  scroller.addEventListener('click', event => {
-    if (performance.now() < ignoreClickUntil) {
+  viewport.addEventListener('click', event => {
+    if (suppressSwipeClick && event.detail > 0) {
+      suppressSwipeClick = false;
       event.preventDefault();
       event.stopImmediatePropagation();
     }
@@ -233,6 +266,6 @@ export function installAccounts(onAccountChange = () => {}) {
   document.addEventListener('garden:bankchange', refresh);
   document.addEventListener('visibilitychange', updatePlayers);
   reducedMotion.addEventListener('change', updatePlayers);
-  select('main', false);
+  select('main');
   return { get id() { return pages[index].id; }, select, refresh };
 }

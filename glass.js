@@ -1,179 +1,236 @@
-// Refract the composited page at each surface edge, including scrolling text
-// and moving media. WebKit uses its native backdrop blur and the shared rim.
-function installSurfaceFilters(screen) {
-  if (!window.chrome || !CSS.supports('backdrop-filter', 'url("#garden-glass")')) return;
-  const defs = document.querySelector('.definitions defs');
-  const surfaces = [
-    { kind: 'dock', depth: 12, dispersion: .25 },
-    { kind: 'tab', depth: 8, dispersion: .2 },
-    { kind: 'sheet', depth: 20, dispersion: 2 }
-  ];
-  for (const { kind, depth, dispersion } of surfaces) {
-    const id = 'garden-glass-' + kind;
-    const map = new URL('./assets/' + kind + '-refraction.png', import.meta.url).href;
-    // Split the three wavelengths only at the curved edge. The neutral
-    // centre of the displacement map leaves text and colours undisturbed.
-    const channels = [
-      ['R', depth - dispersion, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0'],
-      ['G', depth, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0'],
-      ['B', depth + dispersion, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0']
-    ].map(([name, scale, matrix]) =>
-      `<feDisplacementMap in="SourceGraphic" in2="rim" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>
-       <feColorMatrix type="matrix" values="${matrix} 0 0 0 1 0" result="${name}"/>`
-    ).join('');
-    defs.insertAdjacentHTML('beforeend', `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage href="${map}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="rim"/>
-      ${channels}
-      <feBlend in="R" in2="G" mode="screen" result="RG"/><feBlend in="RG" in2="B" mode="screen"/>
-    </filter>`);
-    screen.style.setProperty('--' + kind + '-refraction', 'url("#' + id + '")');
-  }
+import { lensOffset } from './lens.js';
+import { installDockGlass } from './dock-glass.js';
+
+const background = '#0b090f';
+const sampleScale = .25;
+
+function loadImage(src, onLoad) {
+  const image = new Image();
+  image.addEventListener('load', onLoad, { once: true });
+  image.src = src;
+  return image;
 }
 
-// Sample one shared copy of the live scene, including the same dissolve as
-// the players. Downsampling and interpolating the copy softens only the glass.
-export function installGlass(screen) {
-  installSurfaceFilters(screen);
-  const scene = screen.querySelector('.scene');
-  const dashboard = screen.querySelector('.dashboard');
-  const lenses = [...dashboard.querySelectorAll('.glass:not(.dock)')].map(element => ({
-    element, control: element.closest('.actions button') || element
-  }));
-  const canvas = document.createElement('canvas');
-  canvas.className = 'glass-optics';
-  canvas.setAttribute('aria-hidden', 'true');
-  canvas.width = screen.clientWidth;
-  canvas.height = screen.clientHeight;
-  const context = canvas.getContext('2d');
+function rectInScreen(element, bounds, scale) {
+  const rect = element.getBoundingClientRect();
+  return {
+    x: (rect.left - bounds.left) * scale, y: (rect.top - bounds.top) * scale,
+    width: rect.width * scale, height: rect.height * scale
+  };
+}
+
+function drawable(media) {
+  return media?.tagName === 'VIDEO' ? media.readyState >= 2 : media?.naturalWidth > 0;
+}
+
+// Composite the same media the user sees, including the horizontal swipe and
+// the outgoing clip during a dissolve. One small copy serves every lens.
+function sceneSampler(screen, scene, onLoad) {
   const sample = document.createElement('canvas');
-  sample.width = Math.ceil(canvas.width / 4);
-  sample.height = Math.ceil(canvas.height / 4);
-  const sampleContext = sample.getContext('2d', { willReadFrequently: true });
-  if (!context || !sampleContext) return;
-  sampleContext.imageSmoothingQuality = 'high';
-  context.imageSmoothingQuality = 'high';
-  scene.after(canvas);
+  const context = sample.getContext('2d', { alpha: false, willReadFrequently: true });
+  if (!context) return null;
+  const gradient = loadImage('assets/gradient.png', onLoad);
+  const intro = loadImage('assets/scenes/intro-poster.webp', onLoad);
+  const poster = scene.querySelector('.poster');
+  const bloom = poster.querySelector('.bloom img');
+  const introPoster = scene.querySelector('.intro-poster');
+  const mediaFrames = [...scene.querySelectorAll('.account-media')];
+  let lastKey, pixels, version = 0;
 
-  let lastFrame;
-  let lastVideo;
-  let lastBlend;
-  let request;
-  let framePixels;
-
-  function lensPixels({ x, y, width, height }) {
-    const left = Math.floor(x);
-    const top = Math.floor(y);
-    const pixels = context.createImageData(Math.ceil(x + width) - left, Math.ceil(y + height) - top);
-    const xSamples = new Float32Array(pixels.width * pixels.height);
-    const ySamples = new Float32Array(xSamples.length);
-    const mask = new Uint8Array(xSamples.length);
-    const centerX = x + width / 2;
-    const centerY = y + height / 2;
-    const radius = height / 2;
-    const flat = Math.max(0, width / 2 - radius);
-
-    for (let row = 0; row < pixels.height; row++) {
-      for (let column = 0; column < pixels.width; column++) {
-        const px = left + column + .5;
-        const py = top + row + .5;
-        const dx = px - centerX;
-        const dy = py - centerY;
-        const nx = dx - Math.max(-flat, Math.min(flat, dx));
-        const length = Math.hypot(nx, dy);
-        const edge = radius - length;
-        if (edge < -.5) continue;
-
-        const rim = 1 - Math.min(1, Math.max(0, edge / 11));
-        const bend = 9 * rim * rim / Math.max(length, .001);
-        const sceneX = (px - nx * bend - dx * .06) * sample.width / canvas.width - .5;
-        const sceneY = (py - dy * bend - dy * .06) * sample.height / canvas.height - .5;
-        const at = row * pixels.width + column;
-        xSamples[at] = Math.max(0, Math.min(sample.width - 1.01, sceneX));
-        ySamples[at] = Math.max(0, Math.min(sample.height - 1.01, sceneY));
-        mask[at] = Math.min(255, Math.round(255 * (edge + .5)));
+  return (bounds, scale) => {
+    const width = screen.clientWidth, height = screen.clientHeight;
+    const sceneY = rectInScreen(scene, bounds, scale).y;
+    const layers = [];
+    function add(media, box, alpha = 1, cover = false, reflectTop = 0) {
+      if (drawable(media) && box.width && box.x < width && box.x + box.width > 0) {
+        layers.push({ media, box, alpha, cover, reflectTop });
       }
     }
-    return { left, top, pixels, xSamples, ySamples, mask };
-  }
 
-  function drawLens(lens, geometry, opacity) {
-    const key = Object.values(geometry).map(n => Math.round(n * 10)).join(':');
-    if (lens.key !== key) {
-      lens.key = key;
-      lens.raster = lensPixels(geometry);
+    const current = scene.querySelector(':scope > .scene-current');
+    if (scene.dataset.state !== 'static' && drawable(current)) {
+      const previous = scene.querySelector(':scope > .scene-underlay');
+      if (drawable(previous)) add(previous, rectInScreen(previous, bounds, scale), 1, true);
+      add(current, rectInScreen(current, bounds, scale), previous ? Number(getComputedStyle(current).opacity) : 1, true);
+    } else if (scene.dataset.state === 'static') {
+      add(gradient, { ...rectInScreen(poster, bounds, scale), height: 752 });
+      add(bloom, rectInScreen(bloom, bounds, scale));
+    } else {
+      add(intro, rectInScreen(introPoster, bounds, scale), 1, true);
     }
-    const { pixels, xSamples, ySamples, mask, left, top } = lens.raster;
-    const rowStride = sample.width * 4;
-    for (let i = 0; i < mask.length; i++) {
-      if (!mask[i]) continue;
-      const x = xSamples[i], y = ySamples[i];
-      const column = Math.floor(x), row = Math.floor(y);
-      const u = x - column, v = y - row;
-      const first = row * rowStride + column * 4;
-      for (let channel = 0; channel < 3; channel++) {
-        const a = first + channel;
-        const upper = framePixels[a] + (framePixels[a + 4] - framePixels[a]) * u;
-        const b = a + rowStride;
-        const lower = framePixels[b] + (framePixels[b + 4] - framePixels[b]) * u;
-        pixels.data[4 * i + channel] = upper + (lower - upper) * v;
+
+    for (const frame of mediaFrames) {
+      const frameBox = rectInScreen(frame, bounds, scale);
+      if (frameBox.x >= width || frameBox.x + frameBox.width <= 0) continue;
+      const media = frame.querySelector('video[data-playing]') || frame.querySelector('img');
+      const box = rectInScreen(media, bounds, scale);
+      add(media, box, 1, false, Math.max(0, box.y - frameBox.y));
+    }
+    if (!layers.length) return null;
+
+    const fade = !['transfer','returning'].includes(screen.dataset.view);
+    const key = [width, height, fade, Math.round(sceneY), ...layers.map(({media, box, alpha}) =>
+      [media.currentSrc || media.src, Math.floor((media.currentTime || 0) * 60),
+        box.x.toFixed(1), box.y.toFixed(1), box.width.toFixed(1), box.height.toFixed(1), alpha].join(','))].join('|');
+    if (key !== lastKey) {
+      if (sample.width !== Math.ceil(width * sampleScale) || sample.height !== Math.ceil(height * sampleScale)) {
+        sample.width = Math.ceil(width * sampleScale);
+        sample.height = Math.ceil(height * sampleScale);
       }
-      pixels.data[4 * i + 3] = mask[i] * opacity;
-    }
-    context.putImageData(pixels, left, top);
-  }
-
-  function render() {
-    request = requestAnimationFrame(render);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    const current = scene.querySelector('.scene-current');
-    const dashboardOpacity = Number(getComputedStyle(dashboard).opacity);
-    const mainScene = (!screen.dataset.account || screen.dataset.account === 'main') && !screen.hasAttribute('data-account-drag');
-    if (!mainScene || screen.classList.contains('bank-open') || screen.classList.contains('home-scrolled') || !current || current.readyState < 2 || dashboardOpacity < .002) {
-      delete screen.dataset.optics;
-      return;
-    }
-
-    const previous = scene.querySelector('.scene-underlay');
-    const blend = previous ? Number(getComputedStyle(current).opacity) : 1;
-    const frame = Math.floor(current.currentTime * 30);
-    if (current !== lastVideo || frame !== lastFrame || blend !== lastBlend) {
-      try {
-        sampleContext.globalAlpha = 1;
-        if (previous) {
-          sampleContext.drawImage(previous, 0, 0, sample.width, sample.height);
-          sampleContext.globalAlpha = blend;
+      context.setTransform(sample.width / width, 0, 0, sample.height / height, 0, 0);
+      context.imageSmoothingQuality = 'low';
+      context.fillStyle = background;
+      context.fillRect(0, 0, width, height);
+      for (const {media, box, alpha, cover, reflectTop} of layers) {
+        const mw = media.videoWidth || media.naturalWidth, mh = media.videoHeight || media.naturalHeight;
+        const ratio = cover ? Math.max(box.width / mw, box.height / mh) : 1;
+        const sw = cover ? box.width / ratio : mw, sh = cover ? box.height / ratio : mh;
+        context.globalAlpha = alpha;
+        if (reflectTop > .5) {
+          context.save();
+          context.translate(0, box.y);
+          context.scale(1, -1);
+          context.drawImage(media, 0, 0, mw, Math.min(mh, reflectTop * mh / box.height), box.x, 0, box.width, reflectTop);
+          context.restore();
         }
-        sampleContext.drawImage(current, 0, 0, sample.width, sample.height);
-        framePixels = sampleContext.getImageData(0, 0, sample.width, sample.height).data;
-      } catch {
-        cancelAnimationFrame(request);
-        canvas.remove();
-        delete screen.dataset.optics;
-        return;
+        context.drawImage(media, (mw-sw)/2, (mh-sh)/2, sw, sh, box.x, box.y, box.width, box.height);
       }
-      lastVideo = current;
-      lastFrame = frame;
-      lastBlend = blend;
+      context.globalAlpha = 1;
+      if (fade) {
+        const mask = context.createLinearGradient(0, sceneY + 565, 0, sceneY + 736);
+        mask.addColorStop(0, 'rgba(11,9,15,0)');
+        mask.addColorStop(1, background);
+        context.fillStyle = mask;
+        context.fillRect(0,0,width,height);
+      }
+      pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+      lastKey = key;
+      version++;
     }
+    return { pixels, width: sample.width, height: sample.height, sx: sample.width / width, sy: sample.height / height, version };
+  };
+}
 
-    if (screen.dataset.optics !== 'live') screen.dataset.optics = 'live';
-    const bounds = screen.getBoundingClientRect();
-    const sx = canvas.width / bounds.width;
-    const sy = canvas.height / bounds.height;
-    for (const lens of lenses) {
-      const { element, control } = lens;
-      if (!element.getClientRects().length) continue;
-      const opacity = Number(getComputedStyle(control).opacity) * dashboardOpacity;
-      if (opacity < .002) continue;
-      const rect = element.getBoundingClientRect();
-      drawLens(lens, {
-        x: (rect.left - bounds.left) * sx,
-        y: (rect.top - bounds.top) * sy,
-        width: rect.width * sx,
-        height: rect.height * sy
-      }, opacity);
+function createLens(element, topOnly = false) {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.className = topOnly ? 'sheet-lens' : 'action-lens';
+  const context = canvas.getContext('2d', { alpha: false });
+  element.prepend(canvas);
+  let raster, offsetsX, offsetsY, shapeKey, drawnKey;
+
+  return (box, frame) => {
+    if (!context || box.width <= 0 || box.height <= 0) return;
+    const w = element.clientWidth, h = element.clientHeight;
+    if (!w || !h) return;
+    // The source has one pixel per four CSS pixels. Half-resolution sheets
+    // interpolate that source while keeping the 11px bevel well resolved.
+    const density = topOnly ? .5 : 1;
+    const key = [w,h,frame.sx,frame.sy].join(',');
+    if (shapeKey !== key) {
+      canvas.width = Math.max(1, Math.round(w * density));
+      canvas.height = Math.max(1, Math.round(h * density));
+      raster = context.createImageData(canvas.width, canvas.height);
+      offsetsX = new Float32Array(canvas.width * canvas.height);
+      offsetsY = new Float32Array(offsetsX.length);
+      const radius = topOnly ? parseFloat(getComputedStyle(element).borderTopLeftRadius) : Math.min(w,h)/2;
+      for (let i = 0; i < offsetsX.length; i++) {
+        const x = (i % canvas.width + .5) * w / canvas.width;
+        const y = (Math.floor(i / canvas.width) + .5) * h / canvas.height;
+        const [ox, oy] = lensOffset(x, y, w, h, radius, topOnly);
+        offsetsX[i] = (x + ox) / w;
+        offsetsY[i] = (y + oy) / h;
+        raster.data[i * 4 + 3] = 255;
+      }
+      shapeKey = key;
+      drawnKey = null;
     }
+    const geometry = [frame.version,box.x.toFixed(1),box.y.toFixed(1),box.width.toFixed(1),box.height.toFixed(1)].join(',');
+    if (geometry === drawnKey) return;
+    const x0 = box.x * frame.sx - .5, y0 = box.y * frame.sy - .5;
+    const width = box.width * frame.sx, height = box.height * frame.sy;
+    const src = frame.pixels, dst = raster.data, stride = 4 * frame.width;
+    for (let i = 0; i < offsetsX.length; i++) {
+      const x = Math.max(0,Math.min(frame.width - 1.001, x0 + offsetsX[i] * width));
+      const y = Math.max(0,Math.min(frame.height - 1.001, y0 + offsetsY[i] * height));
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const at = iy * stride + 4 * ix;
+      const u = x - ix, v = y - iy;
+      for (let c = 0; c < 3; c++) {
+        const a = at + c, b = a + stride;
+        const upper = src[a] + (src[a + 4] - src[a]) * u;
+        const lower = src[b] + (src[b + 4] - src[b]) * u;
+        dst[4*i+c] = upper + (lower - upper) * v;
+      }
+    }
+    context.putImageData(raster, 0, 0);
+    if (!canvas.hasAttribute('data-ready')) canvas.dataset.ready = '';
+    drawnKey = geometry;
+  };
+}
+
+export function installGlass(screen) {
+  installDockGlass(screen);
+  const scene = screen.querySelector('.scene'), overlay = screen.querySelector('.overlay');
+  const sample = sceneSampler(screen, scene, schedule);
+  if (!sample) return;
+  const sheet = overlay.querySelector('.sheet');
+  const material = document.createElement('div');
+  material.className = 'sheet-material';
+  material.setAttribute('aria-hidden','true');
+  sheet.before(material);
+  const renderSheet = createLens(material, true);
+  const orbs = [...screen.querySelectorAll('.dashboard .orb')].map(element => ({ element, draw: createLens(element) }));
+  const reduced = matchMedia('(prefers-reduced-transparency: reduce)');
+  const videos = [...scene.querySelectorAll('video')];
+  let request = 0, animateUntil = 0;
+  function schedule() {
+    if (!document.hidden && !request) request = requestAnimationFrame(render);
+  }
+  function followTransition() {
+    animateUntil = Math.max(animateUntil, performance.now() + 1100);
+    schedule();
+  }
+  function render(now) {
+    request = 0;
+    if (reduced.matches || screen.classList.contains('bank-open') || overlay.classList.contains('qr-overlay')) return;
+    const bounds = screen.getBoundingClientRect();
+    if (!bounds.width) return;
+    const scale = screen.clientWidth / bounds.width;
+    const frame = sample(bounds, scale);
+    if (frame) {
+      if (!overlay.hidden) {
+        renderSheet(rectInScreen(material, bounds, scale), frame);
+      } else {
+        for (const {element,draw} of orbs) {
+          const box = rectInScreen(element, bounds, scale);
+          if (box.y + box.height > 0 && box.y < screen.clientHeight && box.width > 0) draw(box, frame);
+        }
+      }
+    }
+    if (now < animateUntil || videos.some(video => !video.requestVideoFrameCallback && !video.paused && !video.ended)) schedule();
   }
 
-  request = requestAnimationFrame(render);
+  // Static accounts do no optical work at rest. Media, gestures and layout
+  // changes share one repaint, and each canvas moves with its own control.
+  for (const video of videos) {
+    if (video.requestVideoFrameCallback) {
+      const onFrame = () => { schedule(); video.requestVideoFrameCallback(onFrame); };
+      video.requestVideoFrameCallback(onFrame);
+    }
+    video.addEventListener('playing', schedule);
+  }
+  new ResizeObserver(followTransition).observe(screen);
+  new ResizeObserver(schedule).observe(sheet);
+  const observer = new MutationObserver(schedule);
+  observer.observe(screen, { attributes: true, attributeFilter: ['class','style','data-account','data-view'] });
+  observer.observe(scene, { attributes: true, attributeFilter: ['class','style','data-playing','data-state'], subtree: true });
+  observer.observe(overlay, { attributes: true, attributeFilter: ['class','hidden'] });
+  screen.addEventListener('transitionrun', followTransition);
+  screen.addEventListener('animationstart', followTransition);
+  screen.addEventListener('scroll', schedule, true);
+  screen.addEventListener('load', schedule, true);
+  document.addEventListener('visibilitychange', schedule);
+  reduced.addEventListener('change', schedule);
+  followTransition();
 }
