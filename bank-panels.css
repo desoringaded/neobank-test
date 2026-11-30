@@ -1,9 +1,30 @@
 /* The global history keeps its navigation dock. Account history and receipts
    use the shared glass sheet and show the scene or previous section behind it. */
 .screen .bank-page.bank-history {
+  background:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+/* Frost the page behind its content, leaving the live list visible to the dock filter. */
+.screen .bank-page.bank-history::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
   background:var(--glass-sheet-fill);
   -webkit-backdrop-filter:var(--glass-frosted);
   backdrop-filter:var(--glass-frosted);
+}
+.screen .bank-history .bank-dock {
+  z-index:1;
+  background:rgb(18 15 24 / 34%);
+  -webkit-backdrop-filter:blur(22px);
+  backdrop-filter:blur(22px);
+}
+.screen .bank-history .bank-dock::before {
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 .screen.bank-open:has(.bank-page.bank-history) .scene { transform:none; }
 .screen.bank-open:has(.bank-flow-context) .dashboard { visibility:hidden; }

@@ -142,7 +142,9 @@ export function installDockGlass(screen) {
       current = dock;
       dispose = undefined;
     }
-    if (!dock) return;
+    // History uses a direct backdrop blur on its capsule so the live list
+    // is diffused across the whole surface, including its flat centre.
+    if (!dock || dock.closest('.bank-history')) return;
     const tab = dock.querySelector('button[aria-current]');
     if (!tab || !dock.offsetWidth || !tab.offsetWidth) return;
     const key = [dock.offsetWidth, dock.offsetHeight, tab.offsetLeft, tab.offsetTop, tab.offsetWidth, tab.offsetHeight].join('-');
