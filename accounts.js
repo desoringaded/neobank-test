@@ -23,34 +23,42 @@ const icon = name => name === 'transfer'
   ? '<img src="assets/transfer.svg" width="24" height="24" alt="">'
   : '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
 
-// Keep the same button, lens and glyph nodes throughout a gesture. Only the
-// blend weight changes when the neighboring account comes into view.
+// Each slot keeps its lens and glyphs mounted. Only one caption and glyph
+// are shown in a slot, even if a swipe stops between two accounts.
 function prepareActions(actions) {
-  actions.forEach((button, slot) => {
+  const variants = pages.map(() => []);
+  for (const [slot, button] of actions.entries()) {
     const lens = button.querySelector('.orb');
     const caption = button.lastElementChild;
     caption.classList.add('action-captions');
-    for (const [parent, part] of [[lens, 1], [caption, 0]]) {
-      const variants = new Map();
-      for (const page of pages) {
-        const value = page.actions[slot]?.[part];
-        if (!value) continue;
-        if (!variants.has(value)) variants.set(value, []);
-        variants.get(value).push('var(--weight-' + page.id + ')');
+    for (const [container, part] of [[lens, 1], [caption, 0]]) {
+      const nodes = new Map();
+      for (const [index, page] of pages.entries()) {
+        // An absent slot fades as a whole (the QR action). Keep its single
+        // glyph and caption inside the lens until it is fully transparent.
+        const value = (page.actions[slot] || pages[1].actions[slot])[part];
+        if (!nodes.has(value)) {
+          const node = document.createElement('span');
+          node.className = 'action-variant';
+          node.setAttribute('aria-hidden', 'true');
+          node.hidden = true;
+          if (part === 1) node.innerHTML = icon(value);
+          else node.textContent = value;
+          nodes.set(value, node);
+        }
+        variants[index].push(nodes.get(value));
       }
-      const nodes = [];
-      for (const [value, weights] of variants) {
-        const node = document.createElement('span');
-        node.className = 'action-variant';
-        node.style.setProperty('--weight', 'calc(' + weights.join(' + ') + ')');
-        node.setAttribute('aria-hidden', 'true');
-        if (part === 1) node.innerHTML = icon(value);
-        else node.textContent = value;
-        nodes.push(node);
-      }
-      parent.replaceChildren(...nodes);
+      container.replaceChildren(...nodes.values());
     }
-  });
+  }
+  let previous = [];
+  return index => {
+    const visible = variants[index];
+    if (previous === visible) return;
+    for (const node of previous) if (!visible.includes(node)) node.hidden = true;
+    for (const node of visible) node.hidden = false;
+    previous = visible;
+  };
 }
 
 function addMedia(scene) {
@@ -94,19 +102,41 @@ export function installAccounts(onAccountChange = () => {}) {
   const options = screen.querySelector('.account-options');
   const actionBar = screen.querySelector('.actions');
   const actions = [...actionBar.children];
-  prepareActions(actions);
+  const showActionVariants = prepareActions(actions);
   const stakeOffer = screen.querySelector('.offer');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const scene = screen.querySelector('.scene');
   const players = addMedia(scene);
-  const originFrame = scene.querySelector('[data-account-media="savings"]');
   let index = 1;
   let gesture;
   let suppressSwipeClick = false;
 
+  let progress = 0;
+  let animation = 0;
+
   function position(value) {
-    scene.style.setProperty('--account-shift', value * 100 + '%');
-    actionBar.style.setProperty('--account-progress', value);
+    progress = Math.max(-1, Math.min(1, value));
+    scene.style.setProperty('--account-progress', progress);
+    actionBar.style.setProperty('--account-progress', progress);
+    showActionVariants(Math.round(1 - progress));
+  }
+
+  function settle(target) {
+    cancelAnimationFrame(animation);
+    const start = progress;
+    const distance = Math.abs(target - start);
+    if (distance < .001 || reducedMotion.matches) {
+      position(target);
+      return;
+    }
+    const started = performance.now();
+    const duration = 140 + 180 * Math.min(distance, 1);
+    function step(now) {
+      const t = Math.max(0, Math.min(1, (now - started) / duration));
+      position(t === 1 ? target : target + (start - target) * (1 - t) ** 3);
+      if (t < 1) animation = requestAnimationFrame(step);
+    }
+    animation = requestAnimationFrame(step);
   }
 
   function updatePlayers() {
@@ -155,7 +185,7 @@ export function installAccounts(onAccountChange = () => {}) {
     delete screen.dataset.accountDrag;
     screen.dataset.account = page.id;
     onAccountChange(page.id);
-    position(1 - index);
+    settle(1 - index);
     viewport.scrollTop = 0;
     for (let i = 0; i < actions.length; i++) {
       const action = page.actions[i];
@@ -223,16 +253,14 @@ export function installAccounts(onAccountChange = () => {}) {
     if (!gesture.horizontal) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.2) { gesture = undefined; return; }
-      // A second swipe can start during settling. Start it at the scene's
-      // actual on-screen position instead of its previous animation target.
+      cancelAnimationFrame(animation);
       gesture.width = viewport.getBoundingClientRect().width;
-      const transform = new DOMMatrixReadOnly(getComputedStyle(originFrame).transform);
-      gesture.start = 1 + transform.m41 / originFrame.offsetWidth;
+      gesture.start = progress;
       gesture.horizontal = true;
       viewport.setPointerCapture(event.pointerId);
       screen.dataset.accountDrag = '';
     }
-    position(Math.max(-1, Math.min(1, gesture.start + dx / gesture.width)));
+    position(gesture.start + dx / gesture.width);
   });
   function finishGesture(event) {
     if (gesture?.id !== event.pointerId) return;
@@ -245,7 +273,7 @@ export function installAccounts(onAccountChange = () => {}) {
       delete screen.dataset.accountDrag;
       suppressSwipeClick = true;
       if (next) select(next.id);
-      else position(1 - index);
+      else settle(1 - index);
     }
     gesture = undefined;
   }

@@ -7,15 +7,18 @@
 
 .dashboard::after { content: none; }
 .home-scroll { mask-image: linear-gradient(to bottom, transparent, #000 16px); }
-/* Keep the first viewport for the account scene and dock. All accounts share
-   the same start for their ledger, including ones without the staking offer. */
-.home-content { padding-top: 874px; }
-.home-content .offer {
-  position: absolute;
-  inset: 662px 0 auto;
-  margin: 0 auto;
+/* The ledger follows the actual preceding section. The middle action is
+   staggered on the main account. The two side accounts have an aligned row. */
+.home-content {
+  --actions-end: 644px;
+  padding-top: calc(var(--actions-end) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
-
+.screen:is([data-account="crypto"], [data-account="savings"]) .home-content { --actions-end: 628px; }
+.home-content > header { position: absolute; inset: 0 0 auto; }
+.home-content .offer { position: static; margin: 0 auto; }
 /* The bank views replace their dock on navigation. Keep it visible on the
    first paint rather than replaying the delayed home entrance each time. */
 .screen .bank-page { animation: none; }

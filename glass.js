@@ -23,7 +23,7 @@ function drawable(media) {
   return media?.tagName === 'VIDEO' ? media.readyState >= 2 : media?.naturalWidth > 0;
 }
 
-// Composite the same media the user sees, including the horizontal swipe and
+// Composite the same media the user sees, including the account crossfade and
 // the outgoing clip during a dissolve. One small copy serves every lens.
 function sceneSampler(screen, scene, onLoad) {
   const sample = document.createElement('canvas');
@@ -41,9 +41,9 @@ function sceneSampler(screen, scene, onLoad) {
     const width = screen.clientWidth, height = screen.clientHeight;
     const sceneY = rectInScreen(scene, bounds, scale).y;
     const layers = [];
-    function add(media, box, alpha = 1, cover = false, reflectTop = 0) {
+    function add(media, box, alpha = 1, cover = false, reflectTop = 0, frameBottom = null) {
       if (drawable(media) && box.width && box.x < width && box.x + box.width > 0) {
-        layers.push({ media, box, alpha, cover, reflectTop });
+        layers.push({ media, box, alpha, cover, reflectTop, frameBottom });
       }
     }
 
@@ -60,11 +60,12 @@ function sceneSampler(screen, scene, onLoad) {
     }
 
     for (const frame of mediaFrames) {
+      const alpha = Number(getComputedStyle(frame).opacity);
+      if (alpha <= 0) continue;
       const frameBox = rectInScreen(frame, bounds, scale);
-      if (frameBox.x >= width || frameBox.x + frameBox.width <= 0) continue;
       const media = frame.querySelector('video[data-playing]') || frame.querySelector('img');
       const box = rectInScreen(media, bounds, scale);
-      add(media, box, 1, false, Math.max(0, box.y - frameBox.y));
+      add(media, box, alpha, false, Math.max(0, box.y - frameBox.y), frameBox.y + frameBox.height);
     }
     if (!layers.length) return null;
 
@@ -81,11 +82,15 @@ function sceneSampler(screen, scene, onLoad) {
       context.imageSmoothingQuality = 'low';
       context.fillStyle = background;
       context.fillRect(0, 0, width, height);
-      for (const {media, box, alpha, cover, reflectTop} of layers) {
+      for (const {media, box, alpha, cover, reflectTop, frameBottom} of layers) {
         const mw = media.videoWidth || media.naturalWidth, mh = media.videoHeight || media.naturalHeight;
         const ratio = cover ? Math.max(box.width / mw, box.height / mh) : 1;
         const sw = cover ? box.width / ratio : mw, sh = cover ? box.height / ratio : mh;
         context.globalAlpha = alpha;
+        if (frameBottom !== null && frameBottom > box.y + box.height) {
+          context.fillStyle = '#030507';
+          context.fillRect(box.x, box.y + box.height, box.width, frameBottom - box.y - box.height);
+        }
         if (reflectTop > .5) {
           context.save();
           context.translate(0, box.y);

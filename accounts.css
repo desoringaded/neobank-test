@@ -93,10 +93,6 @@
 
 .home-scroll { touch-action: pan-y pinch-zoom; }
 .home-content { user-select: none; -webkit-user-select: none; }
-.scene > :is(video, .poster, .intro-poster, .account-media) {
-  transform: translateX(calc(var(--scene-origin, 0%) + var(--account-shift, 0%)));
-  transition: transform var(--account-settle);
-}
 .account-media {
   position: absolute;
   inset: 0;
@@ -105,16 +101,19 @@
   background: #030507;
   overflow: hidden;
 }
-.account-media[data-account-media="savings"] { --scene-origin: -100%; --media-top: 33px; }
+/* The main scene stays behind two full-width layers. During a swipe only
+   the neighbouring account dissolves over it, so no image edge crosses the screen. */
+.scene { --account-progress: 0; }
+.account-media[data-account-media="savings"] { opacity: max(0, var(--account-progress)); --media-top: 33px; }
 .account-media[data-account-media="savings"]::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: var(--media-top);
+  height: calc(var(--media-top) + 1px);
   background: url('assets/scenes/savings.webp') top center / 100% auto no-repeat;
   transform: scaleY(-1);
 }
-.account-media[data-account-media="crypto"] { --scene-origin: 100%; }
+.account-media[data-account-media="crypto"] { opacity: max(0, calc(0 - var(--account-progress))); }
 .account-media img, .scene .account-media video {
   position: absolute;
   inset: var(--media-top, 0px) auto auto 0;
@@ -126,47 +125,27 @@
 }
 .scene .account-media video { opacity: 0; }
 .scene .account-media video[data-playing] { opacity: 1; }
-.screen { --account-settle: 320ms cubic-bezier(.22, 1, .36, 1); }
-.screen[data-account-drag] { --account-settle: 0s; }
 .home-content .offer[hidden] { display: none; }
 
-/* Both the action geometry and the icon blend follow the same normalized
-   horizontal progress as the artwork, including cancelled swipes. */
+/* Position and artwork share a single gesture/settling progress value. */
 .actions {
   --account-progress: 0;
-  --weight-savings: max(0, var(--account-progress));
-  --weight-crypto: max(0, calc(0 - var(--account-progress)));
-  --side: max(var(--weight-savings), var(--weight-crypto));
-  --weight-main: calc(1 - var(--side));
+  --side: max(var(--account-progress), calc(0 - var(--account-progress)));
 }
 .actions button {
   transform: translate(calc(var(--action-x, 0px) * var(--side)), calc(var(--action-y, 0px) * var(--side)));
-  transition: transform var(--account-settle);
 }
 .actions button:nth-child(1) { --action-x: 48px; --action-y: 26px; }
 .actions button:nth-child(2) { --action-x: 82px; --action-y: -16px; }
-.actions button:nth-child(3) {
-  opacity: var(--weight-main);
-  transition: opacity var(--account-settle), visibility 0s;
-}
-.actions button:nth-child(3) .action-variant { opacity: 1; }
-.screen:not([data-account-drag]) .actions button[inert] {
-  visibility: hidden;
-  transition: opacity var(--account-settle), visibility 0s 320ms;
-}
+.actions button:nth-child(3) { opacity: calc(1 - var(--side)); }
 .actions .action-captions { display: grid; place-items: center; }
 .actions .action-variant {
   grid-area: 1 / 1;
   display: grid;
   place-items: center;
-  opacity: var(--weight);
   pointer-events: none;
-  transition: opacity var(--account-settle);
 }
+.actions .action-variant[hidden] { display: none; }
 .screen[data-account-drag] .actions button:active .glass { transform: none; }
 .offer .offer-plus { width: 24px; height: 24px; flex: none; stroke-width: 1.8; }
 .offer:hover .offer-plus { transform: scale(1.08); }
-@media (prefers-reduced-motion: reduce) {
-  .screen { --account-settle: 0s; }
-  .screen .actions button[inert] { transition-delay: 0s; }
-}
