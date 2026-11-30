@@ -339,11 +339,14 @@ export function createExtraFlows({page, go}) {
     paint();
     page.querySelector(`[data-xe-picker="${field}"] summary`)?.focus();
   });
-  for (const type of ['pointerdown', 'focusin']) {
-    page.addEventListener(type, event => {
-      for (const picker of page.querySelectorAll('.xe-picker[open]')) if (!picker.contains(event.target)) picker.open = false;
-    });
-  }
+  page.addEventListener('click', event => {
+    for (const picker of page.querySelectorAll('.xe-picker[open]')) if (!picker.contains(event.target)) picker.open = false;
+  });
+  page.addEventListener('toggle', event => {
+    const opened = event.target;
+    if (!opened.matches('.xe-picker[open]')) return;
+    for (const picker of page.querySelectorAll('.xe-picker[open]')) if (picker !== opened) picker.open = false;
+  }, true);
   page.addEventListener('keydown', event => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     const picker = event.target.closest('.xe-picker');
