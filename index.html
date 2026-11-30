@@ -15,6 +15,10 @@
   <link rel="stylesheet" href="surfaces.css">
   <link rel="stylesheet" href="payments.css">
   <link rel="stylesheet" href="qr.css">
+  <link rel="stylesheet" href="account-overview.css">
+  <link rel="stylesheet" href="crypto.css">
+  <link rel="stylesheet" href="crypto-extra.css">
+  <link rel="stylesheet" href="products.css">
 </head>
 <body>
   <svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -25,6 +29,8 @@
       <symbol id="qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6" height="6" rx=".8"/><rect x="14.5" y="3.5" width="6" height="6" rx=".8"/><rect x="3.5" y="14.5" width="6" height="6" rx=".8"/><path d="M14.5 14.5h3v3h3v3h-3m-3-3v3"/></symbol>
       <symbol id="home" viewBox="0 0 24 24"><path d="m3.5 10.2 7.4-6.1c.7-.6 1.5-.6 2.2 0l7.4 6.1v8.7c0 1-.6 1.6-1.6 1.6H15v-5.7H9v5.7H5.1c-1 0-1.6-.6-1.6-1.6z"/></symbol>
       <symbol id="cards" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3.1"/><path d="M3.5 10.6h17M6.7 15.4h3.5"/></symbol>
+      <symbol id="exchange" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
+      <symbol id="products" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2.3"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.3"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.3"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.3"/></symbol>
       <symbol id="history" viewBox="0 0 24 24"><path d="M3.2 10a8.7 8.7 0 1 1 1.1 6.8M3 5.9V10h4.2M12 7.4v5.1l3.4 2"/></symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M5.5 12h13m-5.8-5.8 5.8 5.8-5.8 5.8"/></symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -56,7 +62,6 @@
                 <span class="account-balance"><span id="balance">12 000,32</span><span class="currency">$</span></span>
               </button>
             </h1>
-            <div class="account-options" id="account-options" aria-label="Выбор счёта" role="group" hidden></div>
             <button class="glass orb bell" type="button" data-open="notifications" aria-label="Уведомления"><svg><use href="#bell"/></svg><span class="bell-dot" aria-hidden="true" hidden></span></button>
           </header>
           <div class="actions" role="group" aria-label="Операции">
@@ -67,17 +72,20 @@
           <button class="offer" type="button" data-open="staking">
             <img class="coin" src="assets/tether.webp" alt=""><span class="offer-copy"><strong>Стейкинг USDT до 18%</strong><small>Откройте счёт прямо сейчас</small></span><svg class="accent offer-plus" aria-hidden="true"><use href="#plus"/></svg>
           </button>
+          <div class="home-feed">
+          <section class="account-overview" aria-label="Сведения по счёту" hidden></section>
           <section class="home-ledger" aria-label="Последние переводы">
             <div class="ledger-title"><h2>Переводы</h2><button type="button" data-bank="history">Все операции ›</button></div>
             <div id="home-rows"></div>
           </section>
-          </div></div>
+          </div></div></div>
           <nav class="glass dock" aria-label="Навигация">
             <button type="button" data-open="home" aria-current="page"><svg><use href="#home"/></svg><span>Счёт</span></button>
-            <button type="button" data-open="cards"><svg><use href="#cards"/></svg><span>Карты</span></button>
+            <button type="button" data-open="products"><svg><use href="#products"/></svg><span>Продукты</span></button>
             <button type="button" data-open="history"><svg><use href="#history"/></svg><span>История</span></button>
           </nav>
         </div>
+        <div class="account-options" id="account-options" aria-label="Выбор счёта" role="group" hidden></div>
         <section class="bank-page" hidden aria-label="Банк Garden"></section>
         <div class="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
           <button class="sheet-handle" type="button" aria-label="Свернуть"></button>

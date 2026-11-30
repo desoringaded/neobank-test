@@ -1,3 +1,4 @@
+import { fundingBackdrop } from './funding-media.js';
 import { SceneController } from './scene.js';
 import { installBank } from './bank.js';
 import { installAccounts } from './accounts.js';
@@ -48,10 +49,11 @@ const content = document.querySelector('#sheet-content');
 const title = document.querySelector('#sheet-title');
 const closeButton = document.querySelector('.close');
 const sheet = overlay.querySelector('.sheet');
-const bankPanels = new Set(['cards', 'choose', 'history', 'profile', 'notifications']);
+const bankPanels = new Set(['products', 'cards', 'choose', 'history', 'profile', 'notifications']);
 const openBank = installBank();
 let scene;
 const accounts = installAccounts(id => scene?.setActive(id === 'main' && !document.hidden));
+document.addEventListener('garden:selectaccount', event => accounts.select(event.detail.id));
 document.addEventListener('visibilitychange', () => scene?.setActive(accounts.id === 'main' && !document.hidden));
 let opener;
 let panel;
@@ -67,6 +69,7 @@ function panelRoute() {
 function showPanel(key, accountId) {
   accounts.select(accountId);
   panel = key;
+  if (key === 'topup') overlay.insertAdjacentHTML('afterbegin', fundingBackdrop(accountId, 'entryClip'));
   overlay.hidden = false;
   overlay.inert = false;
   overlay.classList.remove('transfer-leaving');
@@ -88,6 +91,7 @@ function showPanel(key, accountId) {
 }
 
 function closePanel(animate = false) {
+  overlay.querySelector('.funding-backdrop')?.remove();
   if (panel === 'qr') qr.close();
   const fadeOut = animate && overlay.classList.contains('transfer-overlay');
   overlay.inert = true;
@@ -134,6 +138,12 @@ scene = new SceneController(document.querySelector('.scene'), {
 
 function syncRoute() {
   const route = panelRoute();
+  const legacyCrypto = route?.accountId === 'crypto' && ['transfer','topup'].includes(route.key);
+  if (route?.key === 'staking' || legacyCrypto) {
+    if (panel) closePanel();
+    openBank(legacyCrypto ? (route.key === 'transfer' ? 'crypto/hub' : 'crypto/receive') : 'products/new/stake', true);
+    return;
+  }
   if (route && (panel !== route.key || accounts.id !== route.accountId)) {
     if (panel) closePanel();
     showPanel(route.key, route.accountId);
@@ -173,6 +183,10 @@ dashboard.addEventListener('click', event => {
   const key = button.dataset.open;
   if (key === 'home') {
     document.querySelector('.home-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (key === 'staking') {
+    openBank('products/new/stake');
+  } else if (accounts.id === 'crypto' && ['transfer', 'topup', 'qr'].includes(key)) {
+    openBank({transfer:'crypto/hub', topup:'crypto/receive', qr:'crypto/exchange/USDT'}[key]);
   } else if (bankPanels.has(key)) {
     openBank(key);
   } else if (['transfer', 'topup', 'qr', 'staking'].includes(key)) {

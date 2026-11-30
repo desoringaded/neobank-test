@@ -57,7 +57,7 @@ function makeOptics(defs, dock, tab, key) {
 function projectList(screen, dock) {
   const page = dock.closest('.bank-page');
   const scroller = page ? page.querySelector('.bank-scroll') : screen.querySelector('.home-scroll');
-  const source = page ? scroller : scroller.querySelector('.home-ledger');
+  const source = page ? scroller : scroller.querySelector('.home-feed');
   const crop = document.createElement('div');
   crop.className = 'dock-glass-crop';
   crop.inert = true;

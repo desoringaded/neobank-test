@@ -1,3 +1,7 @@
+import { tokenIcon } from './token-icon.js';
+import { getAssets } from './asset-data.js';
+import { renderAccountOverview } from './account-overview.js';
+import { installParticleSwipe } from './particle-swipe.js';
 import { getAccount, renderAccountLedger } from './bank.js';
 
 // The posters remain available during video loading and with reduced motion.
@@ -13,7 +17,7 @@ const pages = [
   },
   {
     id: 'crypto', poster: 'assets/scenes/crypto.webp', video: null,
-    actions: [['Получить', 'transfer-down'], ['Отправить', 'transfer-up']]
+    actions: [['Получить', 'transfer-down'], ['Перевести', 'transfer-up'], ['Обменять', 'exchange']]
   }
 ];
 
@@ -107,6 +111,7 @@ export function installAccounts(onAccountChange = () => {}) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const scene = screen.querySelector('.scene');
   const players = addMedia(scene);
+  const particles = installParticleSwipe(scene, pages, reducedMotion);
   let index = 1;
   let gesture;
   let suppressSwipeClick = false;
@@ -116,7 +121,8 @@ export function installAccounts(onAccountChange = () => {}) {
 
   function position(value) {
     progress = Math.max(-1, Math.min(1, value));
-    scene.style.setProperty('--account-progress', progress);
+    scene.style.setProperty('--account-progress', reducedMotion.matches ? Math.round(progress) : progress);
+    particles.draw(progress);
     actionBar.style.setProperty('--account-progress', progress);
     showActionVariants(Math.round(1 - progress));
   }
@@ -129,11 +135,13 @@ export function installAccounts(onAccountChange = () => {}) {
       position(target);
       return;
     }
+    particles.target(start, target);
     const started = performance.now();
-    const duration = 140 + 180 * Math.min(distance, 1);
+    const duration = 140 + 500 * Math.min(distance, 1) + 120 * Math.max(0, distance - 1);
     function step(now) {
       const t = Math.max(0, Math.min(1, (now - started) / duration));
-      position(t === 1 ? target : target + (start - target) * (1 - t) ** 3);
+      const eased = t * t * (3 - 2 * t);
+      position(t === 1 ? target : start + (target - start) * eased);
       if (t < 1) animation = requestAnimationFrame(step);
     }
     animation = requestAnimationFrame(step);
@@ -152,27 +160,36 @@ export function installAccounts(onAccountChange = () => {}) {
 
   function refresh() {
     const current = getAccount(pages[index].id);
-    const amount = amountText.format(current.balance / 100);
+    const portfolio = getAssets().reduce((sum, asset) => sum + asset.balance * asset.price, 0);
+    const display = account => amountText.format(account.id === 'crypto' ? portfolio : account.balance / 100);
+    const amount = display(current);
     const unit = symbol(current.currency);
     label.textContent = current.label;
     balance.querySelector('#balance').textContent = amount;
-    balance.querySelector('.currency').textContent = unit;
+    const currency = balance.querySelector('.currency');
+    if (current.id === 'crypto') currency.innerHTML = tokenIcon('USDT');
+    else currency.textContent = unit;
     const length = amount.length + unit.length;
     balance.classList.toggle('wide', length > 11);
     balance.classList.toggle('long', length > 15);
     switcher.setAttribute('aria-label', current.label + ', ' + amount + ' ' + unit + '. Выбрать счёт');
-    for (const button of options.children) {
+    for (const button of options.querySelectorAll('[data-select-account]')) {
       const option = getAccount(button.dataset.selectAccount);
-      button.querySelector('small').textContent = amountText.format(option.balance / 100) + ' ' + symbol(option.currency);
+      button.querySelector('small').textContent = display(option) + ' ' + symbol(option.currency);
       button.setAttribute('aria-current', String(option.id === current.id));
     }
     renderAccountLedger(current.id);
+    renderAccountOverview(current.id, screen.querySelector('.account-overview'));
   }
 
   function menu(open, restoreFocus = false) {
     options.hidden = !open;
     switcher.setAttribute('aria-expanded', String(open));
-    if (open) options.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+    if (open) {
+      const bounds = screen.getBoundingClientRect();
+      if (bounds.height) options.style.top = (switcher.getBoundingClientRect().bottom - bounds.top) * screen.clientHeight / bounds.height + 13 + 'px';
+      options.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+    }
     else if (restoreFocus) switcher.focus({ preventScroll: true });
   }
 
@@ -212,6 +229,14 @@ export function installAccounts(onAccountChange = () => {}) {
     button.querySelector('span').append(getAccount(page.id).label, document.createElement('small'));
     options.append(button);
   }
+  const newProduct = document.createElement('button');
+  newProduct.type = 'button';
+  newProduct.dataset.bank = 'products/new';
+  newProduct.className = 'account-create';
+  newProduct.innerHTML = icon('plus') + '<span>Новый продукт</span>';
+  options.append(newProduct);
+  newProduct.addEventListener('click', () => menu(false));
+  viewport.addEventListener('scroll', () => { if (!options.hidden) menu(false); }, { passive: true });
   switcher.addEventListener('click', () => menu(options.hidden));
   options.addEventListener('click', event => {
     const button = event.target.closest('[data-select-account]');

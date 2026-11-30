@@ -35,6 +35,7 @@ function sceneSampler(screen, scene, onLoad) {
   const bloom = poster.querySelector('.bloom img');
   const introPoster = scene.querySelector('.intro-poster');
   const mediaFrames = [...scene.querySelectorAll('.account-media')];
+  const transition = scene.querySelector('.particle-swipe');
   let lastKey, pixels, version = 0;
 
   return (bounds, scale) => {
@@ -67,11 +68,15 @@ function sceneSampler(screen, scene, onLoad) {
       const box = rectInScreen(media, bounds, scale);
       add(media, box, alpha, false, Math.max(0, box.y - frameBox.y), frameBox.y + frameBox.height);
     }
+    if (transition && !transition.hidden) {
+      layers.length = 0;
+      layers.push({ media: transition, box: rectInScreen(transition, bounds, scale), alpha: 1, frameBottom: null });
+    }
     if (!layers.length) return null;
 
     const fade = !['transfer','returning'].includes(screen.dataset.view);
     const key = [width, height, fade, Math.round(sceneY), ...layers.map(({media, box, alpha}) =>
-      [media.currentSrc || media.src, Math.floor((media.currentTime || 0) * 60),
+      [media.currentSrc || media.src || media.dataset.frame, Math.floor((media.currentTime || 0) * 60),
         box.x.toFixed(1), box.y.toFixed(1), box.width.toFixed(1), box.height.toFixed(1), alpha].join(','))].join('|');
     if (key !== lastKey) {
       if (sample.width !== Math.ceil(width * sampleScale) || sample.height !== Math.ceil(height * sampleScale)) {
@@ -83,7 +88,7 @@ function sceneSampler(screen, scene, onLoad) {
       context.fillStyle = background;
       context.fillRect(0, 0, width, height);
       for (const {media, box, alpha, cover, reflectTop, frameBottom} of layers) {
-        const mw = media.videoWidth || media.naturalWidth, mh = media.videoHeight || media.naturalHeight;
+        const mw = media.videoWidth || media.naturalWidth || media.width, mh = media.videoHeight || media.naturalHeight || media.height;
         const ratio = cover ? Math.max(box.width / mw, box.height / mh) : 1;
         const sw = cover ? box.width / ratio : mw, sh = cover ? box.height / ratio : mh;
         context.globalAlpha = alpha;

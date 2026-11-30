@@ -101,8 +101,7 @@
   background: #030507;
   overflow: hidden;
 }
-/* The main scene stays behind two full-width layers. During a swipe only
-   the neighbouring account dissolves over it, so no image edge crosses the screen. */
+/* Full-width media remain available underneath the particle canvas. */
 .scene { --account-progress: 0; }
 .account-media[data-account-media="savings"] { opacity: max(0, var(--account-progress)); --media-top: 33px; }
 .account-media[data-account-media="savings"]::before {

@@ -1,0 +1,69 @@
+/* The menu sits above the scrolling mask, so the real scene behind it blurs. */
+.account-options {
+  width: 276px;
+  padding: 5px;
+  z-index: 5;
+  background: rgb(20 17 24 / 60%);
+  -webkit-backdrop-filter: saturate(1.25) blur(22px);
+  backdrop-filter: saturate(1.25) blur(22px);
+  box-shadow: inset 0 1px 0 #ffffff17, 0 12px 40px #0005;
+}
+.account-options [aria-current="true"] { background: #ffffff10; box-shadow: inset 0 0 0 1.5px #f6a4ca; }
+.account-options [data-select-account]::before { width: 33px; height: 33px; }
+.account-options [data-select-account="main"]::before { background: #251420 url('assets/flower.png') center / 140%; }
+.account-options .account-create { margin-top: 4px; padding-left: 18px; min-height: 47px; color: #ffd2e6; border-radius: 0 0 19px 19px; border-top: 1px solid #ffffff20; gap: 17px; }
+.account-options .account-create::before { content: none; }
+.account-options .account-create svg { width: 21px; height: 21px; visibility: visible !important; }
+.account-options button:focus-visible { outline-offset: -2px; }
+.account-balance:has(.token-icon) { min-width: 0; align-items: center; gap: 7px; }
+.currency .token-icon { display: block; width: 28px; height: 28px; }
+svg.token-icon { fill: none; stroke: none; flex: none; }
+.home-feed { display: flex; flex-direction: column; gap: 24px; }
+.account-overview { padding: 0 23px; }
+.account-overview[hidden] { display: none; }
+.holdings-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 13px; }
+.holdings-heading h2 { margin: 0; font-size: 21px; letter-spacing: -.8px; font-weight: 550; }
+.holdings-heading > span, .market-caption { color: #a7a4af; font-size: 12px; }
+.holdings-list { margin: 0; list-style: none; padding: 2px 15px; border-radius: 24px; background: #17191c; }
+.crypto-holdings { background: #191922; }
+.holding-row { display: flex; width: 100%; gap: 11px; align-items: center; min-height: 63px; text-align: left; position: relative; }
+.holdings-list > li + li { border-top: 1px solid #ffffff0f; }
+.holding-row .token-icon, .stock-mark { width: 32px; height: 32px; }
+.holding-row > span { min-width: 0; display: grid; gap: 3px; }
+.holding-row b { font-size: 15px; font-weight: 540; line-height: 1.2; }
+.holding-row small { color: #aba8b4; font-size: 12px; line-height: 1.25; }
+.holding-row em { font-style: normal; }
+.holding-row .gain { color: #9dcba8; }
+.holding-row .loss { color: #f09d9d; }
+.holding-values { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+.holding-row:focus-visible { outline-offset: 3px; }
+@media (hover:hover) { button.holding-row:hover b { color: #dbd3fa; } }
+.market-caption { margin: 8px 4px 0; font-size: 12px; }
+.stock-mark { display: grid; place-items: center; flex: none; border-radius: 11px; font: 600 18px/1 Onest,sans-serif; font-style: normal; }
+.mark-apple { background: #e7e8eb; color: #21262b; }
+.mark-nvidia { background: #25351b; color: #b6de70; }
+.mark-vanguard { background: #693a41; color: #fff3e7; font: italic 600 20px/1 Georgia,serif; }
+.mark-microsoft { background: #302d29; }
+.mark-microsoft::before { content:''; width: 7px; height: 7px; transform: translate(-4px,-4px); background: #ed825c; box-shadow: 8px 0 #9cbe63,0 8px #61a7d2,8px 8px #e9bd57; }
+.earnings { overflow: hidden; position: relative; isolation: isolate; display: grid; gap: 4px; padding: 17px 19px; margin-bottom: 24px; border-radius: 24px; background: linear-gradient(115deg,#273629,#19271d 72%,#263526); }
+.earnings span { color: #d3ddce; font-size: 14px; }
+.earnings strong { font-size: 32px; font-weight: 550; letter-spacing: -1.6px; }
+.earnings small { color: #bbd5ad; font-size: 13px; }
+.earnings-chart { position: absolute; z-index: -1; width: 113px; right: 16px; top: 50%; transform: translateY(-35%); }
+.actions { --savings-progress: max(0, var(--account-progress)); --crypto-progress: max(0, calc(0 - var(--account-progress))); }
+.actions button:nth-child(1) { transform: translate(calc(48px * var(--savings-progress)), calc(26px * var(--side))); }
+.actions button:nth-child(2) { transform: translate(calc(82px * var(--savings-progress)), calc(-16px * var(--side))); }
+.actions button:nth-child(3) { opacity: calc(1 - var(--savings-progress)); transform: translateY(calc(26px * var(--crypto-progress))); }
+.funding-backdrop { position:absolute; z-index:-1; inset:0; pointer-events:none; overflow:hidden; background: #101015 var(--funding-poster) center top / cover no-repeat; }
+.funding-backdrop video { position:absolute; width:100%; height:100%; object-fit:cover; }
+.funding-backdrop::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,#0d091337,#090a1254 38%,#0a0a13d6 66%,#0c0b10 94%); }
+.result-scroll:has(.funding-backdrop) { isolation: isolate; position: relative; }
+.result-scroll:has(.funding-backdrop) .result-art { visibility:hidden; }
+.result-scroll:has(.funding-backdrop) .transfer-result { justify-content:flex-end; padding-bottom:40px; }
+.result-scroll:has([data-scene-account="main"]) .result-art { visibility:visible; }
+.result-scroll:has([data-scene-account="savings"]) .operation-amount em { color:#bcd8a8; }
+@media (prefers-reduced-motion: reduce) { .funding-backdrop video { display:none; } }
+
+.cx-screen:has(> .funding-backdrop), .overlay:has(> .funding-backdrop) { isolation: isolate; }
+.cx-screen:has(> .funding-backdrop) { position: relative; }
+.result-scroll:has(.funding-backdrop video) .result-art { visibility:hidden; }

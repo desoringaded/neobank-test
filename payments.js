@@ -215,7 +215,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     if (step === 'instructions') body = instructions();
     if (step === 'amount') body = amountStep(movement());
     if (step === 'review') body = review(movement());
-    if (step === 'unavailable') body = '<p>Чтобы перевести деньги с карты, выпустите или разморозьте её в разделе «Карты».</p><button type="button" data-pay-close class="primary">К счёту</button>';
+    if (step === 'unavailable') body = '<p>Чтобы перевести деньги с карты, выпустите или разморозьте её в разделе «Продукты».</p><button type="button" data-pay-close class="primary">К счёту</button>';
     title.textContent = headings[step];
     backButton.hidden = !trail.length;
     content.innerHTML = '<form class="pay-flow" data-pay-step="' + step + '" novalidate>' + body + '</form>';
