@@ -100,10 +100,6 @@
 .prd-chosen-token .token-icon{width:48px;height:48px;margin-bottom:3px}
 .prd-chosen-token strong{font-weight:550;font-size:20px}.prd-chosen-token small{color:var(--prd-muted);font-size:14px}
 .prd-pair{display:flex;gap:7px;margin-top:15px}.prd-complete-links{margin-top:35px}
-@media (hover:hover) {
-  .prd-row:hover,.prd-head-control:hover{color:#fff}
-  .prd-tile:hover,.prd-option:hover,.prd-open:hover,.prd-primary:hover{filter:brightness(1.09)}
-}
 @media (prefers-reduced-motion:no-preference) {
   .prd button{transition:background .16s ease,color .16s ease,filter .16s ease,transform .16s ease}
   .prd-tile:active,.prd-primary:active,.prd-option:active{transform:scale(.987)}

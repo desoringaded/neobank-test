@@ -126,3 +126,8 @@
 .bank-page:has(.crypto-receipt) { background:#0b090f; }
 .crypto-receipt { padding:77px 25px 49px; }
 .crypto-receipt .cx-screen { display:block; }
+
+.network-icon { display:grid; place-items:center; flex:0 0 auto; width:39px; height:39px; border-radius:50%; overflow:hidden; background:#28253d; }
+.network-icon .token-icon { display:block; width:100%; height:100%; }
+.network-icon img { display:block; width:65%; height:65%; object-fit:contain; }
+.network-icon img[src$="arbitrum.svg"] { width:85%; height:85%; }

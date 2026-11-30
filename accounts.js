@@ -8,7 +8,7 @@ import { getAccount, renderAccountLedger } from './bank.js';
 const pages = [
   {
     id: 'savings', idle: accountScenes.savings.idle,
-    actions: [['Пополнить', 'plus'], ['Снять', 'transfer-up']]
+    actions: [['Пополнить', 'plus'], ['Снять', 'transfer-up'], ['Автонакопления', 'auto-savings', 'autosavings']]
   },
   {
     id: 'main',
@@ -37,9 +37,7 @@ function prepareActions(actions) {
     for (const [container, part] of [[lens, 1], [caption, 0]]) {
       const nodes = new Map();
       for (const [index, page] of pages.entries()) {
-        // An absent slot fades as a whole (the QR action). Keep its single
-        // glyph and caption inside the lens until it is fully transparent.
-        const value = (page.actions[slot] || pages[1].actions[slot])[part];
+        const value = page.actions[slot][part];
         if (!nodes.has(value)) {
           const node = document.createElement('span');
           node.className = 'action-variant';
@@ -121,7 +119,6 @@ export function installAccounts(onAccountChange = () => {}) {
     progress = Math.max(-1, Math.min(1, value));
     scene.style.setProperty('--account-progress', reducedMotion.matches ? Math.round(progress) : progress);
     particles.draw(progress);
-    actionBar.style.setProperty('--account-progress', progress);
     showActionVariants(Math.round(1 - progress));
   }
 
@@ -205,15 +202,15 @@ export function installAccounts(onAccountChange = () => {}) {
     for (let i = 0; i < actions.length; i++) {
       const action = page.actions[i];
       const button = actions[i];
-      button.inert = !action;
-      if (action) button.setAttribute('aria-label', action[0]);
+      button.dataset.open = action[2] || ['topup','transfer','qr'][i];
+      button.setAttribute('aria-label', action[0]);
     }
     stakeOffer.hidden = page.id === 'savings';
     const ledger = screen.querySelector('.home-ledger');
     const ledgerTitle = page.id === 'main' ? 'Последние операции' : 'Операции по счёту';
     ledger.querySelector('h2').textContent = ledgerTitle;
     ledger.setAttribute('aria-label', ledgerTitle);
-    ledger.querySelector('[data-bank]').dataset.bank = page.id === 'main' ? 'history' : 'history/' + page.id;
+    ledger.querySelector('[data-bank]').dataset.bank = 'history/' + page.id;
     menu(false);
     updatePlayers();
     refresh();

@@ -1,3 +1,4 @@
+import { updateAutoSavingsExample } from './autosavings.js';
 import { installSearchKeyboard } from './search-keyboard.js';
 import { fundingBackdrop, installFundingMedia } from './funding-media.js';
 import { SceneController } from './scene.js';
@@ -30,7 +31,7 @@ const content = document.querySelector('#sheet-content');
 const title = document.querySelector('#sheet-title');
 const closeButton = document.querySelector('.close');
 const sheet = overlay.querySelector('.sheet');
-const bankPanels = new Set(['products', 'cards', 'choose', 'history', 'profile', 'notifications']);
+const bankPanels = new Set(['products', 'cards', 'choose', 'history', 'profile', 'notifications', 'autosavings']);
 const openBank = installBank();
 let scene;
 const accounts = installAccounts(id => scene?.setActive(id === 'main' && !document.hidden));
@@ -228,5 +229,9 @@ function updateKeyboardInset() {
 window.visualViewport?.addEventListener('resize', updateKeyboardInset);
 window.visualViewport?.addEventListener('scroll', updateKeyboardInset);
 
+screen.addEventListener('change', event => {
+  const field = event.target;
+  if (field.matches('[data-autosavings] input[name=step]')) updateAutoSavingsExample(field.form);
+});
 screen.addEventListener('focusin', updateKeyboardInset);
 screen.addEventListener('focusout', () => requestAnimationFrame(updateKeyboardInset));

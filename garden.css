@@ -46,7 +46,6 @@ button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7
 .actions button:nth-child(2){margin-top:42px}
 .actions .orb img{width:24px;height:24px}
 .orb,.account,.offer,.dock button{transition:transform .18s ease,color .18s ease,background-color .18s ease}
-@media (hover:hover){button.glass:hover,.actions button:hover .glass{background-color:#ffffff0b}.offer:hover .accent{transform:translateX(3px)}.dock button:hover{color:white}}
 button.glass:active,.actions button:active .glass,.offer:active{transform:scale(.966)}
 .offer{position:absolute;top:692px;left:60px;width:282px;min-height:47px;display:flex;align-items:center;gap:14px;text-align:left}
 .coin{width:40px;height:40px;object-fit:contain}

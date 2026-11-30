@@ -1,3 +1,5 @@
+import { tokenIcon } from './token-icon.js';
+
 const networkData = {
   TRON: { protocol: 'TRC-20', pattern: /^T[1-9A-HJ-NP-Za-km-z]{33}$/, hint: 'Адрес TRON начинается с T' },
   Ethereum: { protocol: 'ERC-20', pattern: /^0x[0-9a-f]{40}$/i, hint: 'Адрес начинается с 0x и содержит 42 символа' },
@@ -7,6 +9,12 @@ const networkData = {
   'BNB Smart Chain': { protocol: 'BEP-20', pattern: /^0x[0-9a-f]{40}$/i, hint: 'Адрес начинается с 0x и содержит 42 символа' },
   TON: { protocol: 'TON', pattern: /^(?:[EU]Q[\w-]{46}|0:[a-f0-9]{64})$/i, hint: 'Введите адрес кошелька TON' }
 };
+const networkTokens = { TRON:'TRX', Ethereum:'ETH', Bitcoin:'BTC', 'BNB Smart Chain':'BNB', TON:'TON' };
+export function networkIcon(name) {
+  const brand = name === 'Solana' ? 'solana' : name === 'Arbitrum' ? 'arbitrum' : '';
+  const art = brand ? `<img src="assets/brands/${brand}.svg" alt="">` : tokenIcon(Object.hasOwn(networkTokens,name) ? networkTokens[name] : null);
+  return `<span class="network-icon" aria-hidden="true">${art}</span>`;
+}
 const routes = {
   USDT: {TRON:1, Ethereum:4.8, Solana:.10, Arbitrum:.20}, BTC: {Bitcoin:.00004}, ETH: {Ethereum:.0012, Arbitrum:.00006},
   BNB: {'BNB Smart Chain':.00015}, GRAM: {TON:.1}, SOL: {Solana:.000005}, TRX: {TRON:1}, TON: {TON:.015}

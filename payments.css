@@ -33,9 +33,6 @@
   background: #ffffff0c;
   transition: background-color .2s ease, transform .2s ease;
 }
-@media (hover:hover) {
-  .pay-option:hover, .pay-pad button:hover, .pay-copy:hover { background-color: #ffffff1a; }
-}
 .pay-option:active, .pay-pad button:active { transform: scale(.985); background-color: #ffffff24; }
 .pay-option-icon {
   flex: 0 0 42px;

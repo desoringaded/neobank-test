@@ -73,7 +73,7 @@
   text-align: left;
   border-radius: 18px;
 }
-.account-options button:hover, .account-options button:focus-visible { background: #ffffff0f; }
+.account-options button:focus-visible { background: #ffffff0f; }
 .account-options button::before {
   content: '';
   width: 30px;
@@ -124,17 +124,6 @@
 .scene .account-media video[data-playing] { opacity: 1; }
 .home-content .offer[hidden] { display: none; }
 
-/* Position and artwork share a single gesture/settling progress value. */
-.actions {
-  --account-progress: 0;
-  --side: max(var(--account-progress), calc(0 - var(--account-progress)));
-}
-.actions button {
-  transform: translate(calc(var(--action-x, 0px) * var(--side)), calc(var(--action-y, 0px) * var(--side)));
-}
-.actions button:nth-child(1) { --action-x: 48px; --action-y: 26px; }
-.actions button:nth-child(2) { --action-x: 82px; --action-y: -16px; }
-.actions button:nth-child(3) { opacity: calc(1 - var(--side)); }
 .actions .action-captions { display: grid; place-items: center; }
 .actions .action-variant {
   grid-area: 1 / 1;
@@ -145,4 +134,3 @@
 .actions .action-variant[hidden] { display: none; }
 .screen[data-account-drag] .actions button:active .glass { transform: none; }
 .offer .offer-plus { width: 24px; height: 24px; flex: none; stroke-width: 1.8; }
-.offer:hover .offer-plus { transform: scale(1.08); }

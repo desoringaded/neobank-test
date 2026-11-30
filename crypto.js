@@ -2,7 +2,7 @@ import { enterContent, updateRows } from './motion.js';
 import { bank } from './bank-state.js';
 import { getAssets, getAsset, getNetworkBalance, recordAssetOperation } from './asset-data.js';
 import { esc, fmt, usd, glyph, heading, line, primary, tokenMark } from './crypto-ui.js';
-import { networks, networkFee, slug, demoAddress, protocol, addressHint, isAddress, detectNetwork, scanFile } from './crypto-network.js';
+import { networks, networkFee, slug, demoAddress, protocol, addressHint, networkIcon, isAddress, detectNetwork, scanFile } from './crypto-network.js';
 import { createExtraFlows } from './crypto-extra.js';
 import { fundingBackdrop } from './funding-media.js';
 
@@ -38,7 +38,7 @@ function matching(query,...terms) {
   return terms.some(v => String(v ?? '').toLowerCase().includes(q) || (/^[+\d\s()\-]+$/.test(q) && q.replace(/\D/g,'').length > 1 && String(v ?? '').replace(/\D/g,'').includes(q.replace(/\D/g,''))));
 }
 
-export function installCrypto({page, go, back, receiptView}) {
+export function installCrypto({page, go, back, receiptView, entryRow}) {
   const extras = createExtraFlows({page, go, back});
   let draft = fresh(), route = '', flow = '', pageTicker = '', filter = '';
   let lastActive;
@@ -118,13 +118,13 @@ export function installCrypto({page, go, back, receiptView}) {
   function walletPage() {
     const saved=wallets.filter(w=>w.ticker===draft.ticker && w.network===draft.network);
     return heading('Получатель')+'<div class="cx-card cx-address"><label for="cx-address">Адрес кошелька</label><textarea rows="2" spellcheck="false" autocomplete="off" id="cx-address" data-cx-field="address" placeholder="Введите адрес в сети '+esc(draft.network)+'">'+esc(draft.address)+'</textarea><div>'+bt(glyph('copy')+'Вставить',act('paste'),'cx-text')+round('scan','Сканировать адрес',act('scan'))+'</div></div>'+fileInput+
-      '<div class="cx-validation" role="status"></div>'+row(badge('bridge'),'Сеть',draft.network+' · '+protocol(draft.network),act('networks'))+
+      '<div class="cx-validation" role="status"></div>'+row(networkIcon(draft.network),'Сеть',draft.network+' · '+protocol(draft.network),act('networks'))+
       (saved.length?'<h2>Сохранённые адреса</h2>'+stack(saved.map(w=>row(badge('wallet'),w.name,w.ticker+' · '+w.network,act('fill-wallet',w.address)))):'')+
       errorBox+'<div class="cx-bottom">'+cta('Продолжить','wallet-next')+'</div>';
   }
   function networkPage() {
     const selected = draft.networkChoice || draft.network;
-    return heading('Выбор сети')+'<p class="cx-note">Выберите сеть кошелька получателя.</p>'+stack(networks(draft.ticker).map(n=>row(badge('bridge'),n,protocol(n)+(draft.kind==='external'?' · '+display(networkFee(draft.ticker,n)):''),act('network',n),n===selected?glyph('check'):'<span class="cx-radio"></span>')))+'<p class="cx-note cx-info">'+glyph('info')+'Обе стороны перевода должны использовать одну сеть.</p>'+cta('Выбрать','confirm-network');
+    return heading('Выбор сети')+'<p class="cx-note">Выберите сеть кошелька получателя.</p>'+stack(networks(draft.ticker).map(n=>row(networkIcon(n),n,protocol(n)+(draft.kind==='external'?' · '+display(networkFee(draft.ticker,n)):''),act('network',n),n===selected?glyph('check'):'<span class="cx-radio"></span>')))+'<p class="cx-note cx-info">'+glyph('info')+'Обе стороны перевода должны использовать одну сеть.</p>'+cta('Выбрать','confirm-network');
   }
   function personRows(query) {
     const users=people.filter(p=>matching(query,p.name,p.handle,p.phone));
@@ -165,7 +165,7 @@ export function installCrypto({page, go, back, receiptView}) {
     const token=asset(), address=demoAddress(draft.network);
     return heading('Получить')+'<div class="cx-receive-token">'+tokenMark(token.ticker)+'<h2>'+esc(token.name)+'</h2><small>'+esc(token.ticker)+'</small></div>'+
       '<div class="cx-qr"><img src="assets/crypto-qr/'+slug(draft.network)+'.svg" width="176" height="176" alt="QR-код демо-адреса '+esc(draft.network)+'"></div>'+
-      '<div class="cx-card">'+row(badge('bridge'),'Сеть',draft.network+' · '+protocol(draft.network),act('networks'))+'</div>'+
+      '<div class="cx-card">'+row(networkIcon(draft.network),'Сеть',draft.network+' · '+protocol(draft.network),act('networks'))+'</div>'+
       '<div class="cx-card cx-address-info"><small>Демонстрационный адрес</small><strong>'+esc(address)+'</strong></div>'+
       '<p class="cx-note cx-info">'+glyph('info')+'Этот адрес предназначен для проверки прототипа. Реальные средства на него отправлять нельзя.</p>'+
       '<div class="cx-pair">'+bt(glyph('copy')+'Копировать',act('copy',address))+bt(glyph('share')+'Поделиться',act('share',address),'cx-secondary cx-lighter')+'</div>'+
@@ -177,7 +177,8 @@ export function installCrypto({page, go, back, receiptView}) {
     const entries=bank.entries.filter(e=>(e.kind!=='own'||e.from==='crypto'||e.to==='crypto') && (e.ticker===ticker || e.targetTicker===ticker || (ticker==='USDT'&&e.accountId==='crypto'&&!e.ticker)));
     const opRow=e=>{
       const delta=e.assetChanges?.[ticker] ?? (e.ticker?(e.kind==='receive'?1:-1)*e.quantity:e.amount/100);
-      return row(badge(delta>0?'receive':'send'),operationNames[e.kind]||e.name,time(e.date),goto('operation/'+e.id),'<b class="'+(delta>0?'cx-positive':'')+'">'+esc((delta>0?'+':'')+display(delta,ticker))+'</b>');
+      const direction=Math.sign(delta), sign=direction>0?'+':direction<0?'−':'';
+      return entryRow(e, { direction, amount:sign+display(Math.abs(delta),ticker), route:'crypto/operation/'+e.id });
     };
     const mini=(label,iconName,attrs)=>'<button type="button" '+attrs+'><i>'+glyph(iconName)+'</i><span>'+label+'</span></button>';
     return heading(a.name,round('more','Дополнительные действия',goto('more/'+ticker)))+
@@ -185,7 +186,7 @@ export function installCrypto({page, go, back, receiptView}) {
       lead('Ваш баланс',display(a.balance,ticker),'≈ '+usd(a.balance*a.price))+
       '<div class="cx-actions">'+mini('Пополнить','plus',goto('receive/'+ticker))+mini('Перевести','send',goto('hub/'+ticker))+mini('Обменять','exchange',goto('exchange/'+ticker))+mini('Ещё','more',goto('more/'+ticker))+'</div>'+
       (ticker==='USDT'?'<div class="cx-card cx-stake">'+row(badge('stake'),'Разместить в стейкинге','Узнать доступные условия','data-bank="products/new/stake/USDT"')+'</div>':'')+
-      '<h2>История операций</h2>'+(entries.length?stack(entries.map(opRow)):'<p class="cx-note">По этому активу пока нет операций.</p>');
+      '<h2>История операций</h2>'+(entries.length?'<div class="asset-ledger">'+entries.map(opRow).join('')+'</div>':'<p class="cx-note">По этому активу пока нет операций.</p>');
   }
   function more(ticker) {
     return heading('Ещё')+stack([
@@ -466,7 +467,7 @@ export function installCrypto({page, go, back, receiptView}) {
         case 'operation': html=operationPage(currentEntry());break;
         case 'explorer': {
           const e=currentEntry();
-          html=e?.kind==='external'?heading('Блокчейн-эксплорер')+'<div class="cx-center">'+badge('bridge')+'</div>'+lead(e.network,'Транзакция','Демонстрационная сеть GARDEN')+'<div class="cx-card cx-summary">'+line('TXID',e.id)+line('Адрес назначения',e.meta?.address)+line('Сумма',display(e.quantity,e.ticker))+line('Комиссия',display(e.fee,e.ticker))+line('Статус','Подтверждена')+'</div>'+bt('Скопировать TXID',act('copy',e.id),'cx-secondary cx-wide')+errorBox:missing();
+          html=e?.kind==='external'?heading('Блокчейн-эксплорер')+'<div class="cx-center">'+networkIcon(e.network)+'</div>'+lead(e.network,'Транзакция','Демонстрационная сеть GARDEN')+'<div class="cx-card cx-summary">'+line('TXID',e.id)+line('Адрес назначения',e.meta?.address)+line('Сумма',display(e.quantity,e.ticker))+line('Комиссия',display(e.fee,e.ticker))+line('Статус','Подтверждена')+'</div>'+bt('Скопировать TXID',act('copy',e.id),'cx-secondary cx-wide')+errorBox:missing();
           break;
         }
         case 'help': html=heading('Поддержка')+'<h2>Сведения для обращения</h2><p class="cx-note">Приложите номер операции при обращении в поддержку GARDEN.</p><div class="cx-card cx-summary">'+line('Номер операции',currentEntry()?.id || '')+'</div>'+bt('Скопировать номер',act('copy',currentEntry()?.id || ''),'cx-primary')+errorBox;break;

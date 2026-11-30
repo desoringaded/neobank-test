@@ -10,20 +10,18 @@
 .entry-row b,.card-item b,.menu-row span{font-size:15px;font-weight:500}
 .entry-row small,.card-item small,.menu-row small{display:block;margin-top:3px;color:#aaa1aa;font-size:12px}
 .entry-row strong{font-size:15px;font-weight:550;white-space:nowrap;font-variant-numeric:tabular-nums}
-.monogram{width:37px;height:37px;display:grid;place-items:center;border-radius:50%;font-size:13px;font-style:normal;letter-spacing:.1px}
-.tint-0{background:#2d283c;color:#d6c5ed}.tint-1{background:#37232d;color:#efbccf}.tint-2{background:#272f32;color:#bdd6d7}.tint-3{background:#323028;color:#e2d6b6}
 .income{color:#a3dcc0}
 .screen.home-scrolled .scene{transform:translateY(calc(0px - var(--home-scroll)))}
 .status{z-index:6}
 .bank-page{position:absolute;inset:0;z-index:4;background:radial-gradient(ellipse at 93% -16%,#72324dcc,transparent 65%),linear-gradient(155deg,#21141ef5,#0d0b11 58%,#09090d);backdrop-filter:blur(42px);-webkit-backdrop-filter:blur(42px);animation:appear .24s ease}
 .bank-page[hidden]{display:none}
-.bank-page:has(.result-scroll, .receipt-scroll) {
+.bank-page:not(.bank-flow):has(.result-scroll) {
   isolation: isolate;
   background: #0b090f;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.bank-page:has(.result-scroll, .receipt-scroll)::before {
+.bank-page:not(.bank-flow):has(.result-scroll)::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -286,7 +284,6 @@
 .result-details i svg { width: 19px; height: 19px; }
 .result-details > span { flex: 1; display: grid; gap: 3px; font-size: 16px; font-weight: 500; }
 .result-details > svg { width: 18px; height: 18px; transform: rotate(180deg); color: var(--operation-copy); }
-@media (hover:hover) { .result-details:hover > span { color: #ffd5ed; } }
 
 .receipt-scroll { padding: 77px 25px 49px; }
 .receipt-scroll .bank-heading { margin-bottom: 30px; }
@@ -412,7 +409,6 @@
 .screen.bank-open:has(.bank-flow) .dashboard { visibility:visible; }
 .bank-flow-grip { position:relative; flex:none; height:37px; }
 .bank-flow-grip .sheet-handle { margin:2px auto 0; }
-.bank-flow-grip .close { position:absolute; right:22px; top:36px; z-index:1; }
 .bank-flow-sheet .bank-scroll { height:auto; flex:1; padding:0 24px 38px; }
 .bank-flow-sheet :is(.bank-heading,.cx-title,.prd-head) { padding-inline-end:41px; }
 .bank-flow-sheet .cx-title { margin-bottom:16px; }
@@ -421,7 +417,7 @@
 .bank-flow-sheet .cx-title { min-height:41px; }
 .bank-flow-sheet .prd-catalog { margin-top:17px; }
 .bank-flow-sheet .cx-address textarea { scroll-margin-block:15px; }
-.bank-flow-sheet[data-enter] { animation: rise .3s cubic-bezier(.22,1,.36,1) both; }
+.bank-flow-sheet[data-enter] { animation:glass-sheet-in .3s cubic-bezier(.22,1,.36,1) both; }
 
 .history-tabs { margin-bottom:12px; }
 .history-dates { margin:0 0 22px; }

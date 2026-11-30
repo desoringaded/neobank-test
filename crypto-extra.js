@@ -2,7 +2,7 @@ import { enterContent } from './motion.js';
 import { bank, getAccount } from './bank-state.js';
 import { getAssets, getAsset, getNetworkBalance, recordAssetOperation, resolvePaymentLink } from './asset-data.js';
 import { esc, glyph, heading, line, fmt, tokenMark } from './crypto-ui.js';
-import { protocol } from './crypto-network.js';
+import { networkIcon, protocol } from './crypto-network.js';
 
 const names = {
   own: 'Между своими',
@@ -119,7 +119,6 @@ function amountInput(draft, label, currency, note = '') {
 }
 const switcher = (action, label) => '<div class="xe-switch"><button type="button" data-xe-action="' + action + '" aria-label="' + label + '">' + icon('swap') + '</button></div>';
 const accountMark = id => '<i class="xe-mark ' + (id === 'savings' ? 'green' : '') + '">' + (id === 'crypto' ? tokenMark('USDT') : icon(id === 'savings' ? 'savings' : 'wallet')) + '</i>';
-const networkMark = name => '<i class="xe-mark xe-network net-' + name.toLowerCase() + '">' + ({Ethereum:'♦', Arbitrum:'A', TRON:'△', Solana:'≋'}[name]) + '</i>';
 function ownView(draft) {
   const options = accountIds.map(id => [id, getAccount(id).label]);
   const accountSelect = (property, label) => selectRow(draft, property, label, options, accountMark(draft[property]), amountText(accountQuantity(draft[property]), accountUnit(draft[property])));
@@ -162,7 +161,15 @@ function bridgeView(draft) {
   const {ticker} = draft;
   const options = getAsset(ticker).networks.map(name => [name, name]);
   const tokens = getAssets().filter(a => a.networks.length > 1).map(a => [a.ticker, a.ticker]);
-  const networkSelect = (property, label) => selectRow(draft, property, label, options, networkMark(draft[property]), protocol(draft[property]));
+  const networkSelect = (property, label) => {
+    const current = draft[property];
+    const networkLabel = name => networkIcon(name) + `<span><b>${esc(name)}</b><small>${esc(protocol(name))}</small></span>`;
+    return `<details class="xe-network-picker" data-network-field="${property}">
+      <summary class="xe-select"><span class="xe-caption">${label}</span><span class="xe-select-value">${networkLabel(current)}${icon('down')}</span></summary>
+      <div class="xe-network-options" role="group" aria-label="${label}">${options.map(([name]) =>
+        `<button type="button" data-xe-network="${esc(name)}" aria-pressed="${name === current}">
+          ${networkLabel(name)}${name === current ? glyph('check') : ''}</button>`).join('')}</div></details>`;
+  };
   const {received, fee} = numbers(draft);
   return '<div class="xe-token-hero">' + tokenMark(ticker) +
     selectRow(draft, 'ticker', 'Актив', tokens) + '<small>Смена блокчейн-сети</small></div>' +
@@ -320,6 +327,20 @@ export function createExtraFlows({page, go}) {
     } else draft[field] = input.value;
     feedback('');
   }
+  page.addEventListener('click', event => {
+    const option = event.target.closest('[data-xe-network]');
+    if (!option) return;
+    const field = option.closest('[data-network-field]').dataset.networkField;
+    const value = option.dataset.xeNetwork;
+    const counterpart = field === 'sourceNetwork' ? 'targetNetwork' : 'sourceNetwork';
+    if (draft[counterpart] === value) draft[counterpart] = draft[field];
+    draft[field] = value;
+    paint();
+    page.querySelector(`[data-network-field="${field}"] summary`)?.focus({preventScroll:true});
+  });
+  page.addEventListener('pointerdown', event => {
+    for (const picker of page.querySelectorAll('.xe-network-picker[open]')) if (!picker.contains(event.target)) picker.open = false;
+  });
   page.addEventListener('input', event => { if (event.target.matches('input[data-xe-field]')) setField(event.target); });
   page.addEventListener('change', event => { if (event.target.matches('select[data-xe-field]')) setField(event.target); });
   page.addEventListener('submit', event => {
