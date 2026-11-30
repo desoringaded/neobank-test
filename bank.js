@@ -256,8 +256,8 @@ function notificationsView(unreadOnly) {
     lastDay = group;
     const unread = isUnread(notice);
     return `${heading}<button class="notice-row" data-notice="${esc(notice.id)}" data-bank="${esc(notice.route)}">
-      <i class="notice-icon" aria-hidden="true">${icon(notice.icon)}</i>
-      <span class="notice-copy"><b>${esc(notice.title)}${unread ? '<span class="notice-dot" aria-label="Непрочитано"></span>' : ''}</b>
+      <i class="notice-icon">${icon(notice.icon)}${unread ? '<span class="notice-dot" role="img" aria-label="Непрочитано"></span>' : ''}</i>
+      <span class="notice-copy"><b>${esc(notice.title)}</b>
       <small>${esc(notice.info)}</small></span>
       <span class="notice-meta">${notice.amount ? '<b>' + notice.amount + '</b>' : ''}<small>${time(notice.date)}</small></span>
     </button>`;
