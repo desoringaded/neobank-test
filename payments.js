@@ -19,7 +19,6 @@ const symbols = {
   cards: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3.5 10H20M7 15h3"/>',
   bank: '<path d="m3 9 9-5 9 5H3Zm3 3v5m6-5v5m6-5v5M4 20h16"/>',
   wallet: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M17 11h4v4h-4a2 2 0 0 1 0-4ZM5 6l11-3"/>',
-  back: '<path d="m14 6-6 6 6 6"/>',
   next: '<path d="m9 6 6 6-6 6"/>',
   copy: '<path d="M9 5V4a1 1 0 0 1 1-1h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-1"/><rect x="4" y="7" width="12" height="14" rx="2"/>',
   add: '<path d="M12 5v14M5 12h14"/>'
@@ -47,6 +46,8 @@ function cents(value) {
 }
 
 export function createPayments({ content, title, overlay, complete, dismiss }) {
+  const backButton = overlay.querySelector('[data-pay-back]');
+  backButton.addEventListener('click', back);
   let draft;
   let trail;
   let step;
@@ -216,8 +217,8 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     if (step === 'review') body = review(movement());
     if (step === 'unavailable') body = '<p>Чтобы перевести деньги с карты, выпустите или разморозьте её в разделе «Карты».</p><button type="button" data-pay-close class="primary">К счёту</button>';
     title.textContent = headings[step];
-    const backControl = trail.length ? '<button type="button" class="pay-back" data-pay-back>' + svg('back') + 'Назад</button>' : '';
-    content.innerHTML = '<form class="pay-flow" data-pay-step="' + step + '" novalidate>' + backControl + body + '</form>';
+    backButton.hidden = !trail.length;
+    content.innerHTML = '<form class="pay-flow" data-pay-step="' + step + '" novalidate>' + body + '</form>';
     const sheet = overlay.querySelector('.sheet');
     if (sheet) sheet.scrollTop = 0;
     if (step === 'amount') {
@@ -304,8 +305,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
   content.addEventListener('click', event => {
     const button = event.target.closest('.pay-flow button');
     if (!button) return;
-    if (button.hasAttribute('data-pay-back')) back();
-    else if (button.hasAttribute('data-pay-close')) dismiss();
+    if (button.hasAttribute('data-pay-close')) dismiss();
     else if (button.hasAttribute('data-pay-choice')) onChoice(button.dataset.payChoice);
     else if (button.hasAttribute('data-pay-cards')) advance('cards');
     else if (button.dataset.payKey) addDigit(button.dataset.payKey);

@@ -58,7 +58,7 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 .offer strong{font-size:18px;line-height:22px;letter-spacing:-.45px;font-weight:500}
 .offer small{font-size:14px;line-height:17px;color:#ffffff99;letter-spacing:-.35px}
 .accent{color:var(--accent);transition:transform .2s}
-.dock{position:absolute;bottom:22px;left:46px;width:311px;height:63px;padding:4px;display:flex;align-items:center;--tint:#17131bba}
+.dock{position:absolute;bottom:var(--dock-bottom);left:46px;width:311px;height:var(--dock-height);padding:4px;display:flex;align-items:center;--tint:#17131bba}
 .dock::before{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .dock button{height:56px;flex:1;display:grid;align-content:center;justify-items:center;font-size:14px;line-height:17px;letter-spacing:-.25px;color:#ffffff99;border-radius:96px}
 .dock button svg{color:#fff}
@@ -68,6 +68,20 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 .overlay[hidden]{display:none}
 .sheet{width:100%;max-height:88%;overflow:auto;padding:26px 26px 38px;border-radius:36px 36px 0 0;background:linear-gradient(155deg,#2b1725,#151018 62%,#0b0b10);box-shadow:inset 0 1px #ffffff20;animation:rise .28s cubic-bezier(.2,.75,.2,1)}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:23px}
+.title-back {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: max(44px, calc(44px / var(--fit)));
+  height: max(44px, calc(44px / var(--fit)));
+  margin-inline-start: -12px;
+  border-radius: 12px;
+}
+.title-back svg { width: 22px; height: 22px; stroke-width: 1.9; }
+.title-back[hidden], .overlay:not(.money-overlay) .title-back { display: none; }
+.money-overlay .sheet-head { gap: 4px; }
+.money-overlay .sheet-head h2 { flex: 1; min-width: 0; }
+.money-overlay .sheet-head .close { flex: none; margin-inline-start: 8px; }
 .sheet h2{font-size:25px;letter-spacing:-.9px;margin:0;font-weight:550}
 .close{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffffff0e}
 .close svg{width:17px}

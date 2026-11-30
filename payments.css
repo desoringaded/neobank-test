@@ -16,19 +16,7 @@
   stroke-linejoin: round;
 }
 
-.pay-flow .pay-back {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 2px;
-  min-height: 36px;
-  margin: -8px 0 1px -5px;
-  padding: 0 6px 0 0;
-  color: #eee3f0;
-  font-size: 14px;
-}
-
-.pay-back svg, .pay-chevron svg { width: 16px; height: 16px; }
+.pay-chevron svg { width: 16px; height: 16px; }
 .pay-choices { display: grid; gap: 7px; }
 .pay-option, .pay-party {
   display: flex;

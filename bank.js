@@ -131,7 +131,12 @@ const art = (card, mini=false) => '<div aria-hidden="true" class="plastic '+card
 const line=(label,value)=>'<div class="bank-line"><span>'+label+'</span><b>'+value+'</b></div>';
 const action=(route,label,primary=true)=>'<button class="'+(primary?'bank-primary':'bank-link')+'" data-bank="'+route+'">'+label+'</button>';
 const listButton=(route,label,sub='')=>'<button class="menu-row" data-bank="'+route+'"><span>'+label+(sub?'<small>'+sub+'</small>':'')+'</span><i>›</i></button>';
-const title=(name)=>'<h1 tabindex="-1">'+name+'</h1>';
+function title(name, withBack = true) {
+  const heading = '<h1 tabindex="-1">' + name + '</h1>';
+  if (!withBack) return heading;
+  return '<header class="bank-heading"><button type="button" class="title-back" data-back aria-label="Назад">'
+    + icon('back-chevron') + '</button>' + heading + '</header>';
+}
 const isUnread = notice => !bank.readNotices.includes(notice.id);
 
 function notices() {
@@ -212,25 +217,104 @@ function notificationsView(unreadOnly) {
     ${rows || '<div class="notice-empty">' + icon('bell') + '<p>Новых уведомлений нет</p></div>'}`;
 }
 
-function transferComplete(entry) {
+const resultMark = `<svg class="result-petal" viewBox="0 0 152 134" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="petal-short" x1=".8" y1="0" x2=".2" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff5fa"/><stop offset=".24" stop-color="#ffc0d8"/><stop offset=".49" stop-color="#cf7094"/><stop offset=".82" stop-color="#652242"/><stop offset="1" stop-color="#ab7189"/>
+    </linearGradient>
+    <linearGradient id="petal-long" x1="0" y1=".1" x2=".88" y2=".84" gradientUnits="objectBoundingBox">
+      <stop stop-color="#8f4e70"/><stop offset=".25" stop-color="#eaaec4"/><stop offset=".46" stop-color="#fff3f6"/><stop offset=".57" stop-color="#daa0b8"/><stop offset=".73" stop-color="#86516b"/><stop offset="1" stop-color="#35142c"/>
+    </linearGradient>
+    <linearGradient id="petal-rim" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#cca0b5"/><stop offset=".52" stop-color="#fff8fb"/><stop offset="1" stop-color="#dab3c3"/>
+    </linearGradient>
+  </defs>
+  <g class="petal-left">
+    <path d="M15 54C36 53 53 67 69 87l-7 24C49 98 29 78 15 54Z" fill="url(#petal-short)"/>
+    <path d="M16 55c17 10 34 31 45 52" fill="none" stroke="#ffe0ef" stroke-opacity=".78" stroke-width="1.3"/>
+  </g>
+  <g class="petal-right">
+    <path d="M61 111c3-29 31-73 77-96-16 35-40 70-67 91-4 3-8 5-10 5Z" fill="url(#petal-long)"/>
+    <path d="M62 109c11-24 45-69 75-93" fill="none" stroke="url(#petal-rim)" stroke-width="2.1" stroke-linecap="round" pathLength="1" class="petal-seam"/>
+  </g>
+</svg>`;
+
+function operationAmount(entry, showSign = false) {
+  const sign = showSign ? (entry.amount > 0 ? '+' : '−') : '';
+  const number = sign + money(Math.abs(entry.amount));
+  const currency = unit(entry.currency);
+  // Reserve room for the widest digits, sign, group separators and small currency.
+  const width = (number.length * .63 + currency.length * .43 + .35).toFixed(2);
+  return `<strong class="operation-amount result-amount" style="--amount-em:${width}">${number} <em>${currency}</em></strong>`;
+}
+
+function operationDate(entry) {
+  return new Date(entry.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + time(entry.date);
+}
+
+function transferComplete(entry, animate) {
   const titleText = entry.kind === 'payment' ? 'Оплата прошла' : entry.amount > 0 ? 'Счёт пополнен' : 'Перевод выполнен';
-  const description = entry.to ? 'Зачислено на ' + accounts[entry.to].label.toLocaleLowerCase('ru') : 'Получатель · ' + entry.name;
-  return `<div class="transfer-result">
-    <div class="result-art" aria-hidden="true"><div class="result-mark">${icon('check')}</div></div>
-    ${title(titleText)}
-    <strong class="result-amount">${money(Math.abs(entry.amount))} <em>${unit(entry.currency)}</em></strong>
-    <p>${esc(description)}</p>
+  const account = entry.to || (entry.amount > 0 ? entry.accountId || 'main' : null);
+  const caption = account ? 'Зачислено' : entry.kind === 'payment' ? 'Место оплаты' : 'Получатель';
+  const destination = account ? creditLabels[account] : entry.name;
+  return `<div class="transfer-result${animate ? ' result-first-visit' : ''}">
+    <div class="result-art">${resultMark}</div>
+    <div class="result-summary">
+      ${title(titleText, false)}
+      ${operationAmount(entry)}
+      <p class="result-destination"><span>${caption}</span><b>${esc(destination)}</b></p>
+    </div>
   </div>
   <div class="result-actions">
-    ${action('receipt/' + entry.id, 'Детали операции', false)}
+    <button class="result-details" data-bank="receipt/${esc(entry.id)}">
+      <i aria-hidden="true">${icon('history')}</i>
+      <span>Детали операции<small>${operationDate(entry)}</small></span>
+      ${icon('back-chevron')}
+    </button>
     <button class="bank-primary" data-bank="">К счёту</button>
   </div>`;
+}
+
+function receiptView(entry) {
+  const incoming = entry.amount > 0;
+  // Older history entries have no source or destination account identifiers.
+  const owner = entry.accountId || 'main';
+  const from = entry.from || (!incoming ? owner : null);
+  const to = entry.to || (incoming ? owner : null);
+  const source = from ? accountDescription(from) : entry.name;
+  const destination = to ? accountDescription(to) : entry.name;
+  const date = operationDate(entry);
+  const routePoint = (label, value, endpoint) => `<div class="receipt-point">
+    <i aria-hidden="true">${icon(endpoint ? 'transfer-down' : 'transfer-up')}</i>
+    <div><dt>${label}</dt><dd>${esc(value)}</dd></div></div>`;
+  return title('Детали операции') + `
+    <div class="receipt-hero">
+      <div class="receipt-meta"><span class="receipt-status">${icon('check')} Выполнено</span><time datetime="${esc(entry.date)}">${date}</time></div>
+      ${operationAmount(entry, true)}
+      <p>${entryLabel(entry)}</p>
+    </div>
+    <section class="receipt-section" aria-labelledby="receipt-route">
+      <h2 id="receipt-route">Маршрут</h2>
+      <dl class="receipt-route">
+        ${routePoint('Откуда', source, false)}
+        ${routePoint(entry.kind === 'payment' ? 'Место оплаты' : 'Куда', destination, true)}
+      </dl>
+    </section>
+    <section class="receipt-section" aria-labelledby="receipt-parameters">
+      <h2 id="receipt-parameters">Параметры операции</h2>
+      <div class="receipt-parameters">
+        ${entry.card ? line('Карта', esc(masked(entry.card))) : ''}
+        ${entry.detail ? line('Способ', esc(entry.detail)) : ''}
+        ${line('Комиссия', '0,00 ' + unit(entry.currency))}
+      </div>
+    </section>`;
 }
 let chosen = 'rose', filter = 'all', revealed = false;
 export function installBank() {
   const page=document.querySelector('.bank-page'), screen=document.querySelector('.screen'), dashboard=document.querySelector('.dashboard');
   const home=document.querySelector('.home-scroll');
   let route='', lastTrigger, unreadOnly = false;
+  const shownResults = new Set();
   function go(next, replace=false) {
     if (next === route) return;
     const url=location.pathname+location.search+(next?'#'+next:'');
@@ -261,7 +345,7 @@ export function installBank() {
           <span><b>${palette[c.tone]} ${masked(c.id)}</b><small>${status}</small></span>
           <i aria-hidden="true">${choosing ? (current ? '✓' : '') : '›'}</i></button>`;
       }).join('');
-      html = title(choosing ? 'Выбрать карту' : 'Мои карты')
+      html = title(choosing ? 'Выбрать карту' : 'Мои карты', choosing)
         + '<div class="shared-balance"><small>Основной счёт · USD</small><strong>' + money(bank.balance) + ' <em>$</em></strong></div>'
         + '<div class="card-list">' + (rows || '<p class="bank-note">У счёта пока нет открытых карт.</p>') + '</div>'
         + action('issue','＋ Новая карта');
@@ -295,7 +379,7 @@ export function installBank() {
       const account = Object.hasOwn(accounts, id) ? getAccount(id) : null;
       const ledger = account ? bank.entries.map(e => entryForAccount(e, id)).filter(Boolean) : bank.entries;
       const entries = ledger.filter(e => filter === 'all' || (filter === 'in' ? e.amount > 0 : e.amount < 0));
-      html=title('История операций') + (account ? '<p class="history-account">' + accountDescription(id) + '</p>' : '') + '<div class="history-tabs">'+[['all','Все'],['out','Списания'],['in','Поступления']].map(([k,v])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+'</button>').join('')+'</div>';
+      html=title('История операций', false) + (account ? '<p class="history-account">' + accountDescription(id) + '</p>' : '') + '<div class="history-tabs">'+[['all','Все'],['out','Списания'],['in','Поступления']].map(([k,v])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+'</button>').join('')+'</div>';
       let previous='';
       for(const e of entries){const d=day(e.date);if(d!==previous){html+='<h2>'+d+'</h2>';previous=d;}html+=entryRow(e);}
       if(!entries.length)html+='<p class="bank-note">Операций пока нет.</p>';
@@ -311,25 +395,17 @@ export function installBank() {
     } else if (section === 'transfer-complete') {
       const entry = bank.entries.find(e => e.id === id);
       if (!entry) { go('history', true); return; }
-      html = transferComplete(entry);
+      html = transferComplete(entry, !shownResults.has(entry.id));
+      shownResults.add(entry.id);
     } else if(section==='receipt') {
       const original = bank.entries.find(e => e.id === id);
       if (!original) { go('history', true); return; }
       const requestedAccount = route.split('/')[2];
       const e = requestedAccount ? entryForAccount(original, requestedAccount) || original : original;
-      const details = [line('Статус','Выполнено'), line('Операция',entryLabel(e)),
-        line('Дата',new Date(e.date).toLocaleDateString('ru-RU')+' · '+time(e.date))];
-      if (e.from) details.push(line('Со счёта',accountDescription(e.from)));
-      if (e.to) details.push(line('На счёт',accountDescription(e.to)));
-      if (!e.from && !e.to) details.push(line('Счёт',accountDescription('main')));
-      if (e.card) details.push(line('Карта',masked(e.card)));
-      if (e.detail) details.push(line('Детали',esc(e.detail)));
-      details.push(line('Комиссия','0,00 ' + unit(e.currency)));
-      html = title('Детали операции') + '<div class="receipt-hero"><i>✓</i><strong>' + signed(e) + '</strong><span>' + esc(e.name) + '</span></div><div class="bank-lines">' + details.join('') + '</div>';
+      html = receiptView(e);
     } else {go('cards',true);return;}
-    const backButton='<button class="bank-back" data-back aria-label="Назад">‹</button>';
-    const isResult = section === 'transfer-complete';
-    page.innerHTML='<div class="bank-scroll'+(isResult?' result-scroll':'')+'">'+(root||isResult?'':backButton)+html+'</div>'+(root?dock():'');
+    const detailClass = section === 'transfer-complete' ? ' result-scroll' : section === 'receipt' ? ' receipt-scroll' : '';
+    page.innerHTML='<div class="bank-scroll'+detailClass+'">'+html+'</div>'+(root?dock():'');
   }
   function sync() {
     const hash=location.hash.slice(1);
