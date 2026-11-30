@@ -1,5 +1,5 @@
 import { updateAutoSavingsExample } from './autosavings.js';
-import { installSearchKeyboard } from './search-keyboard.js';
+import { installKeyboard } from './search-keyboard.js';
 import { fundingBackdrop, installFundingMedia } from './funding-media.js';
 import { SceneController } from './scene.js';
 import { installBank } from './bank.js';
@@ -161,7 +161,7 @@ scene.start();
 syncRoute();
 installGlass(screen);
 installFundingMedia(screen);
-installSearchKeyboard(screen);
+installKeyboard(screen);
 
 dashboard.addEventListener('click', event => {
   const button = event.target.closest('[data-open]');
@@ -217,21 +217,7 @@ handle.addEventListener('pointerup', event => {
 });
 handle.addEventListener('pointercancel', () => { dragStart = undefined; });
 
-function updateKeyboardInset() {
-  const viewport = window.visualViewport;
-  if (!viewport) return;
-  const bounds = screen.getBoundingClientRect();
-  const covered = Math.max(0, bounds.bottom - viewport.height - viewport.offsetTop);
-  const editing = document.activeElement?.matches('input:not([readonly]), textarea:not([readonly])');
-  const inset = editing && viewport.scale === 1 && bounds.height ? covered * screen.clientHeight / bounds.height : 0;
-  screen.style.setProperty('--native-keyboard-inset', inset + 'px');
-}
-window.visualViewport?.addEventListener('resize', updateKeyboardInset);
-window.visualViewport?.addEventListener('scroll', updateKeyboardInset);
-
 screen.addEventListener('change', event => {
   const field = event.target;
   if (field.matches('[data-autosavings] input[name=step]')) updateAutoSavingsExample(field.form);
 });
-screen.addEventListener('focusin', updateKeyboardInset);
-screen.addEventListener('focusout', () => requestAnimationFrame(updateKeyboardInset));

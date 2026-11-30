@@ -28,6 +28,7 @@ const badge = (glyphName, cls='') => '<span aria-hidden="true" class="cx-badge '
 const avatar = name => '<span aria-hidden="true" class="cx-badge cx-avatar">'+esc(name.slice(0,1))+'</span>';
 const row = (mark,label,sub,attrs,trail=glyph('next')) => '<button type="button" class="cx-row" '+attrs+'>'+mark+'<span><b>'+esc(label)+'</b><small>'+esc(sub)+'</small></span><i>'+trail+'</i></button>';
 const cta = (label,name,value='') => primary(label,'type="button" '+act(name,value));
+const continueEditing = action => primary('Продолжить','type="button" data-keyboard-action '+act(action));
 const queryField = (label,name,value='') => '<label class="cx-search">'+glyph('search')+'<input autocomplete="off" type="search" inputmode="search" enterkeyhint="search" data-cx-field="'+name+'" aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" value="'+esc(value)+'"></label>';
 const errorBox = '<div role="status" class="cx-error" aria-live="polite"></div>';
 const fileInput = '<input hidden type="file" accept="image/*" aria-label="Изображение QR-кода" data-cx-file>';
@@ -120,7 +121,7 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
     return heading('Получатель')+'<div class="cx-card cx-address"><label for="cx-address">Адрес кошелька</label><textarea rows="2" spellcheck="false" autocomplete="off" id="cx-address" data-cx-field="address" placeholder="Введите адрес в сети '+esc(draft.network)+'">'+esc(draft.address)+'</textarea><div>'+bt(glyph('copy')+'Вставить',act('paste'),'cx-text')+round('scan','Сканировать адрес',act('scan'))+'</div></div>'+fileInput+
       '<div class="cx-validation" role="status"></div>'+row(networkIcon(draft.network),'Сеть',draft.network+' · '+protocol(draft.network),act('networks'))+
       (saved.length?'<h2>Сохранённые адреса</h2>'+stack(saved.map(w=>row(badge('wallet'),w.name,w.ticker+' · '+w.network,act('fill-wallet',w.address)))):'')+
-      errorBox+'<div class="cx-bottom">'+cta('Продолжить','wallet-next')+'</div>';
+      errorBox+'<div class="cx-bottom">'+continueEditing('wallet-next')+'</div>';
   }
   function networkPage() {
     const selected = draft.networkChoice || draft.network;
@@ -150,7 +151,8 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
       (incoming?'':'<div class="cx-chips">'+[25,50,75,100].map(n=>bt(n+'%',act('percent',n),'')).join('')+'</div>')+
       (draft.kind==='garden'?'<label class="cx-field">Комментарий<input data-cx-field="comment" maxlength="120" placeholder="Добавить комментарий" value="'+esc(draft.comment)+'"></label>':'')+
       '<div class="cx-lines">'+line(incoming?'Сеть':'Комиссия'+(draft.kind==='external'?' сети':''),incoming?draft.network:fee()?display(fee()):'Бесплатно')+'<div class="cx-line"><span>'+(incoming?'Будет зачислено':'Всего спишется')+'</span><strong data-cx-total>'+esc(display(tokenNum+fee()))+'</strong></div></div>'+
-      errorBox+'<div class="cx-pad" role="group" aria-label="Цифровая клавиатура">'+digits.map(k=>bt(k==='⌫'?glyph('delete'):k,act('key',k)+' aria-label="'+(k==='⌫'?'Стереть цифру':k)+'"','')).join('')+'</div>'+cta('Продолжить','amount-next');
+      errorBox+'<div class="cx-keypad-step">'+continueEditing('amount-next')+
+      '<div class="cx-pad" role="group" aria-label="Цифровая клавиатура">'+digits.map(k=>bt(k==='⌫'?glyph('delete'):k,act('key',k)+' aria-label="'+(k==='⌫'?'Стереть цифру':k)+'"','')).join('')+'</div></div>';
   }
   function reviewPage() {
     const incoming=draft.kind==='deposit', external=draft.kind==='external', total=amountValue()+fee(), party=recipient();

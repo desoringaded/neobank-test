@@ -43,10 +43,16 @@ svg.token-icon { fill: none; stroke: none; flex: none; }
 .mark-nvidia { background: #25351b; color: #b6de70; }
 .mark-vanguard { background:#ece3e7; }
 .mark-microsoft { background: #302d29; }
-.earnings { overflow: hidden; position: relative; isolation: isolate; display: grid; gap: 4px; padding: 17px 19px; margin-bottom: 24px; border-radius: 24px; background: linear-gradient(115deg,#273629,#19271d 72%,#263526); }
-.earnings span { color: #d3ddce; font-size: 14px; }
-.earnings strong { font-size: 32px; font-weight: 550; letter-spacing: -1.6px; }
-.earnings small { color: #bbd5ad; font-size: 13px; }
+.earnings {
+  display:grid; gap:9px; margin-bottom:18px; padding:18px 20px 19px; border-radius:26px;
+  background:linear-gradient(145deg,#28382d,#1c2922);
+  box-shadow:inset 0 1px #efffec20,0 12px 32px #0003;
+}
+.earnings-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 10px; }
+.earnings-head span { color:#d5ded2; font-size:14px; }
+.earnings-head small { margin-inline-start:auto; color:#c6d6c3; font-size:13px; }
+.earnings-head b { color:#d1ebc5; font-weight:550; white-space:nowrap; }
+.earnings strong { font-size:37px; font-weight:550; letter-spacing:-2px; line-height:1.12; }
 .funding-backdrop { position:absolute; z-index:-1; inset:0; pointer-events:none; overflow:hidden; background: #101015 var(--funding-poster) center top / cover no-repeat; }
 .funding-backdrop video { position:absolute; width:100%; height:100%; object-fit:cover; }
 .funding-backdrop::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,#0d091337,#090a1254 38%,#0a0a13d6 66%,#0c0b10 94%); }
@@ -62,17 +68,10 @@ svg.token-icon { fill: none; stroke: none; flex: none; }
 .result-scroll:has(.funding-backdrop video) .result-art { visibility:hidden; }
 
 /* Reflect the colours of the account artwork in the glass surfaces below it. */
-.earnings, .holdings-surface {
+.holdings-surface {
   border-radius:26px; isolation:isolate; position:relative; overflow:hidden;
   box-shadow:inset 0 1px #ffffff21, inset 0 -1px #ffffff0c, 0 12px 32px #0004;
 }
-.earnings {
-  min-height:125px; align-content:end; padding:20px; gap:5px; margin-bottom:18px;
-  background:radial-gradient(ellipse at 87% 2%,#90b36830,transparent 58%),linear-gradient(144deg,#2c3f31,#18261f 73%);
-}
-.earnings strong { font-size:37px; line-height:1.18; letter-spacing:-2px; }
-.earnings small { position:absolute; top:13px; right:14px; padding:5px 9px; border-radius:20px; background:#c9ebba14; color:#d9e8d2; }
-.earnings small b { font-weight:550; color:#cce9b9; }
 .holdings-surface { padding:16px 15px 11px; }
 .market-surface { background:radial-gradient(ellipse at 0% 0%,#627e4a35,transparent 58%),linear-gradient(150deg,#262d27,#1c211f 64%); }
 .crypto-surface { background:radial-gradient(ellipse at 90% 0%,#8176ca29,transparent 55%),linear-gradient(140deg,#252435,#1c1a28 62%); }

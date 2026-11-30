@@ -68,11 +68,11 @@
 [data-account="savings"] .account-overview { --overview-reflection:url('assets/scenes/savings.webp'); }
 [data-account="savings"] .account-overview::before { opacity:.49; }
 [data-account="crypto"] .account-overview { --overview-reflection:url('assets/scenes/crypto.webp'); }
-.screen .account-overview :is(.earnings,.holdings-surface) {
+.screen .account-overview .holdings-surface {
   background:var(--glass-panel); -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
   box-shadow:var(--glass-rim),0 14px 35px #0b07174d;
 }
-.screen .earnings small, .screen .holdings-heading > span { background:#ebffe717; box-shadow:inset 0 1px #fff2; }
+.screen .holdings-heading > span { background:#ebffe717; box-shadow:inset 0 1px #fff2; }
 
 .history-date-menu { position:relative; }
 .history-date-menu[open] { z-index:2; }
@@ -98,32 +98,42 @@
 .history-period-options button { width:100%; min-height:42px; display:flex; align-items:center; justify-content:space-between; padding:0 10px; text-align:left; border-radius:13px; font-size:14px; }
 .history-period-options [aria-pressed="true"] { background:#ffdfef1f; }
 .history-period-options button:focus-visible { outline-offset:-2px; }
-.screen.has-search-keyboard { --search-keyboard-height:230px; }
-.screen.has-search-keyboard:has(.search-keyboard[data-layout="decimal"]) { --search-keyboard-height:268px; }
-.screen.has-search-keyboard .bank-page:not(.bank-flow) .bank-scroll { padding-bottom:calc(var(--keyboard-inset) + 32px); }
+.screen.has-search-keyboard { --search-keyboard-height:220px; }
+.screen:is(.has-search-keyboard, .has-native-keyboard) .bank-page:not(.bank-flow) .bank-scroll { padding-bottom:calc(var(--keyboard-inset) + 32px); }
+.screen [data-keyboard-docked] { display:none; }
+.keyboard-action-bar {
+  position:relative; z-index:2; flex:none; padding:7px 24px 10px;
+}
+.screen .overlay:has(> .keyboard-action-bar) { flex-direction:column; }
+.screen .overlay:has(> .keyboard-action-bar) .sheet { flex:1; min-height:0; }
+.bank-flow-sheet:has(> .keyboard-action-bar) :is(.bank-scroll, .bank-scroll:has(.prd)) { padding-bottom:12px; }
+.bank-flow-sheet:has(> .keyboard-action-bar) .cx-pad { display:none; }
+.keyboard-action-button {
+  width:100%; min-height:max(49px, calc(40px / var(--fit))); padding:8px 18px; border-radius:28px; font-size:15px; font-weight:600;
+  color:#251d2b; background:color-mix(in srgb, rgb(var(--glass-color)) 26%, #f5f2f7);
+}
+.keyboard-action-button:disabled { opacity:.45; cursor:default; }
 .search-keyboard {
   position:absolute; z-index:8; inset:auto 0 0;
-  height:230px; padding:12px 10px 21px; display:grid; align-content:center; gap:6px;
+  height:220px; padding:12px 10px 21px; display:grid; align-content:center; gap:6px;
   color:#fff9fc; border-radius:23px 23px 0 0;
   background:radial-gradient(at 90% 0%,rgb(var(--glass-color) / 20%),transparent 75%),#1c1425eb;
   -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
-  box-shadow:var(--glass-rim),0 -9px 23px #06040b3d; animation:glass-sheet-in .2s ease-out;
+  box-shadow:var(--glass-rim),0 -9px 23px #06040b3d;
+  animation:keyboard-slide-in .2s cubic-bezier(.22,1,.36,1);
 }
+@keyframes keyboard-slide-in { from { translate:0 100%; } }
 .search-keyboard[hidden] { display:none; }
 .search-keys { display:flex; justify-content:center; gap:4px; }
 .search-keys button {
-  border-radius:7px; height:39px; min-width:0; flex:1 1 0; max-width:32px; font:500 17px/1 Onest,sans-serif;
-  background:rgb(248 222 243 / 16%); box-shadow:inset 0 1px #ffe4f336,0 1px 2px #0b0615ab;
+  border-radius:8px; height:39px; min-width:0; flex:1 1 0; max-width:32px; font:500 17px/1 Onest,sans-serif;
+  background:rgb(255 246 253 / 10%);
 }
 .search-keys button:active { background:rgb(248 222 243 / 38%); }
 .search-keys .key-control { background:rgb(250 220 246 / 9%); }
 .search-keyboard-tools button { max-width:none; font-size:13px; }
 .search-keyboard-tools .key-space { flex:3; }
-.search-keyboard-tools .key-done { flex:1.5; background:rgb(var(--glass-color) / 30%); }
-
-.search-keyboard[data-layout="decimal"] { height:268px; }
 .search-keyboard[data-layout="decimal"] .search-keys button { max-width:none; height:40px; font-size:22px; }
-.search-keyboard[data-layout="decimal"] .search-keyboard-tools button { font-size:14px; }
 
 /* Carets and glass highlights indicate input focus without a rectangular ring. */
 .screen :is(input,textarea,select):focus { outline:none; box-shadow:none; }
