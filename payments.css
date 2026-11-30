@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 8px;
   color: #fff;
 }
 
@@ -96,7 +96,7 @@
 .pay-copy b { overflow-wrap: anywhere; font-size: 14px; letter-spacing: .012em; font-weight: 500; }
 .pay-copy svg { width: 19px; flex: 0 0 19px; }
 .pay-note { margin: 4px 0; }
-.pay-total { padding: 12px 0 21px; font-size: 39px; font-weight: 550; letter-spacing: -.045em; text-align: center; }
+.pay-total { padding: 6px 0 12px; font-size: 39px; font-weight: 550; letter-spacing: -.045em; text-align: center; }
 .pay-flow .primary { flex: none; min-height: 47px; margin: 8px 0 0; }
 .pay-error { color: #ffc2d0; font-size: 13px; line-height: 1.35; text-align: center; }
 .pay-error:empty { display: none; }
@@ -123,7 +123,6 @@
 }
 .screen .money-overlay .sheet-handle:not([hidden]) {
   flex: none;
-  margin: -35px auto 2px;
 }
 .screen .money-overlay .sheet-head {
   flex: none;
@@ -132,15 +131,6 @@
 }
 .money-overlay .sheet:focus { outline: none; }
 .money-overlay .sheet-head h2 { line-height: 1.18; }
-.money-overlay #sheet-content:has(.pay-flow) {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-}
-.pay-flow { flex: 1; }
-.pay-flow:is([data-pay-step="amount"], [data-pay-step="review"], [data-pay-step="instructions"], [data-pay-step="wallet"]) .pay-primary {
-  margin-top: auto;
-}
 
 /* Keep the labels readable where the chrome flower catches a bright highlight. */
 .sheet .pay-flow :is(.pay-option, .pay-party) {

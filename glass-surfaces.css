@@ -10,7 +10,7 @@
     linear-gradient(155deg,hsl(var(--glass-hue) 27% 14% / .56),hsl(var(--glass-hue) 20% 8% / .73) 60%,#0f0b15da);
   --keyboard-inset: max(var(--native-keyboard-inset, 0px), var(--search-keyboard-height, 0px));
 }
-.screen[data-account="savings"] { --glass-hue:137; --glass-color:166 239 164; }
+.screen[data-account="savings"] { --glass-hue:140; --glass-color:176 219 184; }
 .screen[data-account="crypto"], .screen .bank-page.bank-flow:has(.crypto-scroll) { --glass-hue:252; --glass-color:196 183 255; }
 
 /* The top coat is transparent, so the flower, video or originating page colors the glass. */
@@ -56,6 +56,15 @@
 }
 
 .screen .prd-tile-copy { z-index:1; text-shadow:0 2px 6px #0b0716bb; }
+.screen :is(.cx-secondary:not(.cx-lighter), .prd-secondary, .xe-button.secondary) {
+  background:linear-gradient(155deg,rgb(var(--glass-color) / 11%),transparent 72%),rgb(212 202 225 / 9%);
+  -webkit-backdrop-filter:blur(10px) saturate(1.08);
+  backdrop-filter:blur(10px) saturate(1.08);
+  box-shadow:inset 0 1px #fff3,inset 0 -1px #fff1;
+}
+.screen :is(.cx-secondary:not(.cx-lighter), .prd-secondary, .xe-button.secondary):focus-visible {
+  box-shadow:inset 0 1px #fff3,inset 0 -2px rgb(var(--glass-color) / 60%);
+}
 
 /* These cards sit below the main scene fade. Continue its light into the feed. */
 .account-overview { position:relative; isolation:isolate; }
@@ -65,10 +74,12 @@
     radial-gradient(ellipse at 2% 60%,rgb(var(--glass-color) / 22%),transparent 63%),var(--overview-reflection) center 38% / 100% auto no-repeat;
   filter:blur(32px); opacity:.59; mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent);
 }
-[data-account="savings"] .account-overview { --overview-reflection:url('assets/scenes/savings.webp'); }
-[data-account="savings"] .account-overview::before { opacity:.49; }
+[data-account="savings"] .account-overview::before {
+  background:radial-gradient(ellipse at 55% 18%,#597c5f5c,transparent 66%);
+  opacity:.45;
+}
 [data-account="crypto"] .account-overview { --overview-reflection:url('assets/scenes/crypto.webp'); }
-.screen .account-overview .holdings-surface {
+.screen .account-overview .crypto-surface {
   background:var(--glass-panel); -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
   box-shadow:var(--glass-rim),0 14px 35px #0b07174d;
 }
@@ -157,9 +168,9 @@
 .screen .overlay:not(.qr-overlay), .bank-flow-sheet { transition:bottom .2s cubic-bezier(.22,1,.36,1); }
 
 [data-account="savings"] .actions [data-open="autosavings"] { font-size:12px; }
-.auto-savings-intro { margin:8px 0 21px; }
+.auto-savings-intro { margin:0 0 14px; }
 .auto-savings-emblem { width:52px; height:52px; display:grid; place-items:center; border-radius:17px;
-  color:#e4fbd5; background:var(--glass-panel); box-shadow:var(--glass-rim); margin-bottom:13px; }
+  color:#e4fbd5; background:var(--glass-panel); box-shadow:var(--glass-rim); margin-bottom:9px; }
 .auto-savings-emblem svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
 .auto-savings-intro p, .auto-savings-example, .auto-savings-feedback { color:#e1ebdfba; font-size:14px; line-height:1.5; }
 .auto-savings-intro p { margin:7px 0 0; }
@@ -175,7 +186,7 @@
 .auto-savings-setting input:checked + i { background:#80ae70; }
 .auto-savings-setting input:checked + i::before { translate:17px 0; }
 .auto-savings-setting input:focus-visible + i, .auto-savings-steps input:focus-visible + span { box-shadow:inset 0 -2px #e6ffc7; }
-.auto-savings-form fieldset { display:block; min-inline-size:0; margin:21px 0 0; }
+.auto-savings-form fieldset { display:block; min-inline-size:0; margin:14px 0 0; }
 .auto-savings-form legend { font-size:14px; padding:0 6px; }
 .auto-savings-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
 .auto-savings-steps span { display:grid; place-items:center; min-height:41px; border-radius:13px; background:#ffffff0f; cursor:pointer; }

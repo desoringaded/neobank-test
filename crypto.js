@@ -4,7 +4,7 @@ import { getAssets, getAsset, getNetworkBalance, recordAssetOperation } from './
 import { esc, fmt, usd, glyph, heading, line, primary, tokenMark } from './crypto-ui.js';
 import { networks, networkFee, slug, demoAddress, protocol, addressHint, networkIcon, isAddress, detectNetwork, scanFile } from './crypto-network.js';
 import { createExtraFlows } from './crypto-extra.js';
-import { fundingBackdrop } from './funding-media.js';
+import { fundingBackdrop, successFeedback } from './funding-media.js';
 
 const people = [
   {name:'Александр', handle:'@alexander', phone:'+7 900 000-01-01'}, {name:'Алексей', handle:'@alex_design', phone:'+7 900 000-01-02'},
@@ -41,6 +41,7 @@ function matching(query,...terms) {
 
 export function installCrypto({page, go, back, receiptView, entryRow}) {
   const extras = createExtraFlows({page, go, back});
+  const shownResults = new Set();
   let draft = fresh(), route = '', flow = '', pageTicker = '', filter = '';
   let lastActive;
   const setDraft = patch => { Object.assign(draft,patch); history.replaceState({...history.state, cxDraft:{...draft}},''); };
@@ -214,8 +215,12 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
     if(!e) return missing();
     const f=entryFacts(e), title=f.incoming?'Пополнение выполнено':e.kind==='exchange'?'Обмен выполнен':'Перевод выполнен';
     const sceneAccount = e.kind === 'own' ? e.to || e.from || 'crypto' : 'crypto';
+    const feedback = successFeedback(sceneAccount, {
+      awaitClip:true, animate:!shownResults.has(e.id), celebrate:['external','garden','own','bridge'].includes(e.kind)
+    });
+    shownResults.add(e.id);
     return '<div class="cx-result">'+fundingBackdrop(sceneAccount,f.incoming?'topup':'transfer')+
-      '<div class="cx-result-inner"><div class="cx-success">'+glyph('check')+'</div><h1 tabindex="-1">'+esc(title)+'</h1><strong>'+esc(e.kind==='own'&&e.from!=='crypto'?usd(f.qty):display(f.qty,f.ticker))+'</strong><p>'+esc(e.meta?.recipient||e.name)+'</p></div>'+
+      '<div class="cx-result-inner">'+feedback+'<h1 tabindex="-1">'+esc(title)+'</h1><strong>'+esc(e.kind==='own'&&e.from!=='crypto'?usd(f.qty):display(f.qty,f.ticker))+'</strong><p>'+esc(e.meta?.recipient||e.name)+'</p></div>'+
       '<div class="cx-result-actions">'+bt('Детали операции',goto('operation/'+e.id),'cx-primary')+bt('К счёту',act('home'),'cx-secondary')+'</div></div>';
   }
   function operationPage(e) {

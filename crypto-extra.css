@@ -5,10 +5,10 @@
   --xe-violet: #cfbfe3;
   color: var(--xe-ink);
 }
-.xe-form { display: grid; align-content: start; gap: 16px; }
+.xe-form { display: grid; align-content: start; gap: 12px; }
 .xe-box { padding: 5px 16px; border-radius: 23px; background: var(--xe-surface); }
 .xe-select, .xe-text {
-  position: relative; display: grid; gap: 8px; padding: 14px 0;
+  position: relative; display: grid; gap: 8px; padding: 12px 0;
   text-align: left; min-width: 0;
 }
 .xe-select { cursor: pointer; }
@@ -69,7 +69,7 @@
 .xe-button.secondary { color:var(--xe-ink); background:#34303b; }
 .xe-button:active, .xe-switch button:active { transform:scale(.98); }
 .xe-button svg { width:16px; height:16px; }
-.xe-form > .xe-button { margin-top:5px; }
+.xe-form > .xe-button { margin-top:3px; }
 .xe-token-hero { padding:4px 0 5px; }
 .xe-token-hero > b { font-size:22px; letter-spacing:-.035em; }
 .xe-exchange .xe-amount { padding:0 0 12px; }

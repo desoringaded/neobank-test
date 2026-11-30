@@ -42,8 +42,7 @@ function marketRow(stock) {
 }
 
 function savingsPanel() {
-  return `<div class="earnings"><div class="earnings-head"><span>Уже заработано</span>
-    <small><b>+${usd.format(24.50)}</b> за месяц</small></div><strong>+${usd.format(138.60)}</strong></div>
+  return `<div class="earnings"><span>Уже заработано</span><strong>+${usd.format(138.60)}</strong></div>
     <div class="holdings-surface market-surface"><div class="holdings-heading"><h2>Акции и фонды</h2></div>
     <ul class="holdings-list">${market.map(marketRow).join('')}</ul><p class="market-caption">Nasdaq · ${market.every(stock => sessionDate(stock.asOf) === sessionDate(market[0].asOf)) ? sessionDate(market[0].asOf) : 'последняя доступная сессия'}</p></div>`;
 }

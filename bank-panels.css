@@ -8,16 +8,18 @@
 .screen.bank-open:has(.bank-page.bank-history) .scene { transform:none; }
 .screen.bank-open:has(.bank-flow-context) .dashboard { visibility:hidden; }
 .bank-flow-context { background:rgb(18 14 23 / 40%); }
-.bank-flow-sheet .result-scroll { padding:0 24px 36px; }
-.bank-flow-sheet .receipt-scroll { padding:0 24px 42px; }
-.bank-flow-sheet .receipt-scroll .bank-heading { margin-top:0; }
+.bank-flow-sheet .receipt-hero { margin-bottom:18px; }
+.bank-flow-sheet .receipt-hero .operation-amount { margin-top:12px; }
+.bank-flow-sheet .receipt-section + .receipt-section { margin-top:18px; }
+.bank-flow-sheet .receipt-actions { margin-top:17px; }
 .bank-flow-sheet :is(.receipt-route,.receipt-parameters) {
   background:var(--glass-panel);
   box-shadow:var(--glass-rim);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.bank-flow-sheet .history-account { margin:-5px 0 17px; }
+.bank-flow-sheet .history-account { margin:-2px 0 11px; }
+.bank-flow-sheet .history-dates { margin-bottom:14px; }
 .bank-flow-sheet .history-period-options { background:#221a2cf2; }
 .bank-flow-sheet .history-tabs { flex-wrap:wrap; }
 .bank-flow-sheet .bank-note { overflow-wrap:anywhere; }
@@ -51,7 +53,7 @@
 .history-feed h2:first-child { margin-top:18px; }
 
 .profile-section {
-  margin:13px 0;
+  margin:9px 0;
   padding:0 12px;
   border-radius:21px;
   background:var(--glass-panel);
@@ -61,7 +63,7 @@
 .profile-section .menu-row:last-child { border-bottom:0; }
 .profile-link i { width:37px; height:37px; border-radius:12px; color:rgb(var(--glass-color) / 90%); }
 .profile-link b { flex:none; }
-.profile-identity { padding:9px 0 2px; }
+.profile-identity { padding:4px 0 2px; }
 .profile-identity .profile-avatar { width:76px; height:76px; font-size:26px; }
 .profile-identity h2 { margin-top:12px; }
 .profile-form input { border:0; background:var(--glass-panel); }
@@ -99,3 +101,5 @@
 }
 .notice-copy { overflow-wrap:anywhere; }
 .notice-meta { max-width:40%; overflow-wrap:anywhere; }
+.bank-flow-sheet .notice-toolbar { margin-bottom:12px; }
+.bank-flow-sheet .notice-empty { min-height:174px; }

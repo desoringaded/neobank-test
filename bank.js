@@ -3,7 +3,7 @@ import { accounts, bank, bankTransaction, getAccount, observeBankStorage, persis
 import { adjustCryptoCents, formatQuantity, installPaymentExpiry } from './asset-data.js';
 import { installCrypto } from './crypto.js';
 import { createProducts } from './products.js';
-import { fundingBackdrop } from './funding-media.js';
+import { fundingBackdrop, successFeedback } from './funding-media.js';
 import { applyPurchaseRoundUp, autoSavingsView, saveAutoSavings } from './autosavings.js';
 export { bank, getAccount, saveBank };
 const palette = { rose: 'Розовый хром', graphite: 'Графит', iris: 'Ирис' };
@@ -273,28 +273,6 @@ function notificationsView(unreadOnly) {
     ${rows || '<div class="notice-empty">' + icon('bell') + '<p>Новых уведомлений нет</p></div>'}`;
 }
 
-const resultMark = `<svg class="result-petal" viewBox="0 0 152 134" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="petal-short" x1=".8" y1="0" x2=".2" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#fff5fa"/><stop offset=".24" stop-color="#ffc0d8"/><stop offset=".49" stop-color="#cf7094"/><stop offset=".82" stop-color="#652242"/><stop offset="1" stop-color="#ab7189"/>
-    </linearGradient>
-    <linearGradient id="petal-long" x1="0" y1=".1" x2=".88" y2=".84" gradientUnits="objectBoundingBox">
-      <stop stop-color="#8f4e70"/><stop offset=".25" stop-color="#eaaec4"/><stop offset=".46" stop-color="#fff3f6"/><stop offset=".57" stop-color="#daa0b8"/><stop offset=".73" stop-color="#86516b"/><stop offset="1" stop-color="#35142c"/>
-    </linearGradient>
-    <linearGradient id="petal-rim" x1="0" y1="1" x2="1" y2="0">
-      <stop stop-color="#cca0b5"/><stop offset=".52" stop-color="#fff8fb"/><stop offset="1" stop-color="#dab3c3"/>
-    </linearGradient>
-  </defs>
-  <g class="petal-left">
-    <path d="M15 54C36 53 53 67 69 87l-7 24C49 98 29 78 15 54Z" fill="url(#petal-short)"/>
-    <path d="M16 55c17 10 34 31 45 52" fill="none" stroke="#ffe0ef" stroke-opacity=".78" stroke-width="1.3"/>
-  </g>
-  <g class="petal-right">
-    <path d="M61 111c3-29 31-73 77-96-16 35-40 70-67 91-4 3-8 5-10 5Z" fill="url(#petal-long)"/>
-    <path d="M62 109c11-24 45-69 75-93" fill="none" stroke="url(#petal-rim)" stroke-width="2.1" stroke-linecap="round" pathLength="1" class="petal-seam"/>
-  </g>
-</svg>`;
-
 function operationAmount(entry, showSign = false) {
   const text = signed(entry);
   const delimiter = text.lastIndexOf(' ');
@@ -314,9 +292,11 @@ function transferComplete(entry, animate) {
   const account = entry.to || (entry.amount > 0 ? entry.accountId || 'main' : null);
   const caption = account ? 'Зачислено' : entry.kind === 'payment' ? 'Место оплаты' : 'Получатель';
   const destination = account ? creditLabels[account] : entry.name;
-  const backdrop = entry.kind === 'payment' ? '' : fundingBackdrop(entry.to || entry.from || entry.accountId || 'main', entry.amount > 0 ? 'topup' : 'transfer');
+  const sceneAccount = entry.to || entry.from || entry.accountId || 'main';
+  const hasClip = entry.kind !== 'payment';
+  const backdrop = hasClip ? fundingBackdrop(sceneAccount, entry.amount > 0 ? 'topup' : 'transfer') : '';
   return `${backdrop}<div class="transfer-result${animate ? ' result-first-visit' : ''}">
-    <div class="result-art">${resultMark}</div>
+    ${successFeedback(sceneAccount, { awaitClip:hasClip, animate, celebrate:entry.kind === 'transfer' })}
     <div class="result-summary">
       ${title(titleText, false)}
       ${operationAmount(entry)}

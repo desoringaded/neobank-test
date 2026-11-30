@@ -2,7 +2,7 @@
   background: radial-gradient(ellipse at 85% -13%, #463944 0, transparent 47%), #121215;
   backdrop-filter:none;
 }
-.bank-scroll:has(.prd) {padding: 75px 21px 38px}
+:where(.bank-page:not(.bank-flow)) .bank-scroll:has(.prd) {padding: 75px 21px 38px}
 .prd {
   --prd-accent:#f0d7e3;
   --prd-panel:#242427;
@@ -57,25 +57,25 @@
 .prd-open,.prd-primary,.prd-secondary{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:49px;border-radius:25px;padding:10px 14px;font-size:15px;font-weight:550}
 .prd-open{border:1px dashed #ffffff47;border-radius:18px;background:#ffffff03}
 .prd-open .prd-icon{width:17px;height:17px}
-.prd-primary{color:#19171b;background:var(--prd-accent);margin-top:20px}
+.prd-primary{color:#19171b;background:var(--prd-accent);margin-top:14px}
 .prd-secondary{background:#ffffff0b;color:#f4eef5;margin-top:8px}
 .prd .prd-intro h2,.prd .prd-prompt{margin:0 0 7px;font-size:27px;line-height:1.16;font-weight:550;letter-spacing:-1.1px}
-.prd-intro{margin:16px 0 17px}
+.prd-intro{margin:10px 0 12px}
 .prd-catalog,.prd-choices{display:grid;gap:9px}
 .prd-tile-copy,.prd-option>span{display:grid;align-content:center;gap:3px;min-width:0}
-.prd-steps{display:flex;gap:4px;margin:-5px 0 24px}
+.prd-steps{display:flex;gap:4px;margin:0 0 15px}
 .prd-steps i{flex:1;height:3px;border-radius:8px;background:#ffffff1a}
 .prd-steps .done{background:var(--prd-accent)}
 .prd-wizard-emblem,.prd-detail-hero,.prd-success,.prd-chosen-token{display:grid;justify-items:center;text-align:center}
-.prd-wizard-emblem{margin:31px 0 28px}
+.prd-wizard-emblem{margin:16px 0}
 .prd-wizard-emblem .prd-badge,.prd-detail-hero .prd-badge,.prd-success i{width:81px;height:81px;border-radius:50%;background:var(--prd-panel);color:var(--prd-accent)}
 .prd-wizard-emblem .prd-icon,.prd-detail-hero .prd-icon,.prd-success .prd-icon{width:32px;height:32px}
-.prd .prd-prompt{font-size:24px;margin:0 0 14px}
+.prd .prd-prompt{font-size:24px;margin:0 0 10px}
 .prd-option{display:flex;align-items:center;gap:12px;padding:15px;width:100%;border-radius:16px;background:var(--prd-panel);text-align:left}
 .prd-option>span{flex:1}.prd-option i{width:17px;height:17px;display:grid;place-items:center;border:1.5px solid #a798aa77;border-radius:100%}
 .prd-option[aria-pressed=true] i{border-color:var(--prd-accent);color:var(--prd-accent)}
 .prd-option .prd-icon{width:12px;height:12px;stroke-width:2}
-.prd form{display:grid;gap:13px;margin:16px 0}
+.prd form{display:grid;gap:11px;margin:11px 0 0}
 .prd form .prd-primary,.prd-pair .prd-primary,.prd-pair .prd-secondary{margin-top:0}
 .prd form .prd-error:empty{display:none}
 .prd-field{display:grid;gap:6px;font-size:14px;color:var(--prd-muted)}
@@ -92,14 +92,14 @@
 .prd-fact>span{color:var(--prd-muted)}.prd-fact>strong{max-width:62%;text-align:right}
 .prd-facts>.prd-goal-bar{margin-bottom:13px}
 .prd-error{font-size:14px;color:#ffc2cb;margin:2px 0}
-.prd-detail-hero,.prd-success{gap:7px;margin:34px 0}
+.prd-detail-hero,.prd-success{gap:7px;margin:18px 0}
 .prd-detail-hero>.prd-badge{margin-bottom:9px}
 .prd-detail-hero>strong,.prd-success h2{font-size:32px;line-height:1.1;letter-spacing:-1.4px;margin:0}
 .prd-success i{display:grid;place-items:center;margin-bottom:10px}.prd-success p{margin:0;color:var(--prd-muted);overflow-wrap:anywhere;max-width:100%}
 .prd-chosen-token{gap:4px;margin:8px 0}
 .prd-chosen-token .token-icon{width:48px;height:48px;margin-bottom:3px}
 .prd-chosen-token strong{font-weight:550;font-size:20px}.prd-chosen-token small{color:var(--prd-muted);font-size:14px}
-.prd-pair{display:flex;gap:7px;margin-top:15px}.prd-complete-links{margin-top:35px}
+.prd-pair{display:flex;gap:7px;margin-top:15px}.prd-complete-links{margin-top:16px}
 @media (prefers-reduced-motion:no-preference) {
   .prd button{transition:background .16s ease,color .16s ease,filter .16s ease,transform .16s ease}
   .prd-tile:active,.prd-primary:active,.prd-option:active{transform:scale(.987)}
@@ -129,5 +129,3 @@
 .prd-tile-next { display:grid; place-items:center; width:31px; height:31px; margin-left:auto; flex:none; border-radius:50%; background:#170d1d6b; backdrop-filter:blur(8px); }
 .prd-tile-next .prd-icon { width:16px; height:16px; }
 .prd-choices .prd-option { box-shadow:inset 0 1px #ffffff1a; background:linear-gradient(130deg,#ffffff13,#ffffff08); }
-
-.bank-flow-sheet > .bank-scroll:has(.prd) { padding:0 24px 38px; }
