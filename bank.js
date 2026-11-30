@@ -716,7 +716,7 @@ export function installBank() {
     if (!route) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      const picker = page.querySelector('.history-date-menu[open], .xe-network-picker[open]');
+      const picker = page.querySelector('.history-date-menu[open], .xe-picker[open]');
       if (picker) { picker.open = false; picker.querySelector('summary').focus(); return; }
       back();
     }

@@ -98,14 +98,20 @@ function validate(draft) {
   return '';
 }
 
-function selectRow(draft, property, label, options, mark, note = '') {
+function pickerRow(draft, property, label, options, mark = () => '', note = () => '') {
   const current = options.find(([value]) => value === draft[property]);
-  const optionHtml = options.map(([value, name]) => '<option value="' + esc(value) + '"' +
-    (value === draft[property] ? ' selected' : '') + '>' + esc(name) + '</option>').join('');
-  return '<label class="xe-select"><span class="xe-caption">' + esc(label) +
-    '</span><span class="xe-select-value">' + (mark || '') + '<span><b>' + esc(current?.[1] || '') +
-    '</b>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</span>' + icon('down') +
-    '</span><select data-xe-field="' + property + '" aria-label="' + esc(label) + '">' + optionHtml + '</select></label>';
+  const contents = ([value, name], detail) => mark(value) + '<span><b>' + esc(name) + '</b>' +
+    (detail ? '<small>' + esc(detail) + '</small>' : '') + '</span>';
+  const optionHtml = options.map(option => {
+    const [value] = option;
+    const selected = value === draft[property];
+    return '<button type="button" data-xe-option="' + esc(value) + '" aria-pressed="' + selected + '">' +
+      contents(option, note(value)) + (selected ? glyph('check') : '') + '</button>';
+  }).join('');
+  return '<details class="xe-picker" data-xe-picker="' + property + '"><summary class="xe-select">' +
+    '<span class="xe-caption">' + esc(label) + '</span><span class="xe-select-value">' +
+    (current ? contents(current, note(current[0])) : '') + icon('down') + '</span></summary>' +
+    '<div class="xe-options" role="group" aria-label="' + esc(label) + '">' + optionHtml + '</div></details>';
 }
 function typeField(draft, property, label, placeholder) {
   return '<label class="xe-text"><span>' + label + '</span><input type="text" data-xe-field="' + property +
@@ -121,7 +127,8 @@ const switcher = (action, label) => '<div class="xe-switch"><button type="button
 const accountMark = id => '<i class="xe-mark ' + (id === 'savings' ? 'green' : '') + '">' + (id === 'crypto' ? tokenMark('USDT') : icon(id === 'savings' ? 'savings' : 'wallet')) + '</i>';
 function ownView(draft) {
   const options = accountIds.map(id => [id, getAccount(id).label]);
-  const accountSelect = (property, label) => selectRow(draft, property, label, options, accountMark(draft[property]), amountText(accountQuantity(draft[property]), accountUnit(draft[property])));
+  const accountSelect = (property, label) => pickerRow(draft, property, label, options, accountMark,
+    id => amountText(accountQuantity(id), accountUnit(id)));
   return '<div class="xe-box">' + accountSelect('from', 'Откуда') + switcher('accounts', 'Поменять счета местами') +
     accountSelect('to', 'Куда') + '</div>' + amountInput(draft, 'Сумма перевода', accountUnit(draft.from),
       'Доступно ' + amountText(accountQuantity(draft.from), accountUnit(draft.from))) +
@@ -134,9 +141,9 @@ function linkView(draft) {
     'Поделитесь запросом с тем, от кого хотите получить платёж.';
   return '<div class="xe-hero-mark">' + icon(draft.kind) + '</div>' +
     amountInput(draft, isLink ? 'Сумма перевода' : 'Сумма запроса', draft.ticker, isLink ? 'Доступно ' + amountText(available(draft.ticker), draft.ticker) : '') +
-    '<div class="xe-box xe-divided">' + (isLink ? selectRow(draft, 'recipient', 'Кто может получить', options) : '') +
+    '<div class="xe-box xe-divided">' + (isLink ? pickerRow(draft, 'recipient', 'Кто может получить', options) : '') +
     typeField(draft, 'purpose', 'Назначение платежа', 'Добавить описание') +
-    selectRow(draft, 'hours', 'Срок действия', Object.entries(terms)) + '</div><p class="xe-note">' + note + '</p>';
+    pickerRow(draft, 'hours', 'Срок действия', Object.entries(terms)) + '</div><p class="xe-note">' + note + '</p>';
 }
 function quoteClock(draft) {
   const secs = Math.max(0, Math.ceil((draft.quoteUntil - Date.now()) / 1000));
@@ -147,10 +154,10 @@ function exchangeView(draft) {
   const options = getAssets().map(a => [a.ticker, a.ticker]);
   const {gross, fee, received} = numbers(draft);
   const active = Number.isFinite(gross) && gross > 0;
-  return '<div class="xe-box xe-exchange">' + selectRow(draft, 'ticker', 'Вы отправляете', options, tokenMark(draft.ticker),
-    'Доступно ' + amountText(available(draft.ticker), draft.ticker)) + amountInput(draft, 'Сумма обмена', draft.ticker) + '</div>' +
+  return '<div class="xe-box xe-exchange">' + pickerRow(draft, 'ticker', 'Вы отправляете', options, tokenMark,
+    ticker => 'Доступно ' + amountText(available(ticker), ticker)) + amountInput(draft, 'Сумма обмена', draft.ticker) + '</div>' +
     switcher('tokens', 'Поменять активы местами') + '<div class="xe-box xe-exchange">' +
-    selectRow(draft, 'targetTicker', 'Получатель получит', options, tokenMark(draft.targetTicker)) +
+    pickerRow(draft, 'targetTicker', 'Получатель получит', options, tokenMark) +
     '<output class="xe-quote" data-xe-net>' + esc(amountText(active ? received : 0, draft.targetTicker)) +
     '</output></div><div class="xe-lines">' + line('Курс обмена', '1 ' + draft.targetTicker + ' ≈ ' +
       amountText(getAsset(draft.targetTicker).price / getAsset(draft.ticker).price, draft.ticker)) +
@@ -161,18 +168,10 @@ function bridgeView(draft) {
   const {ticker} = draft;
   const options = getAsset(ticker).networks.map(name => [name, name]);
   const tokens = getAssets().filter(a => a.networks.length > 1).map(a => [a.ticker, a.ticker]);
-  const networkSelect = (property, label) => {
-    const current = draft[property];
-    const networkLabel = name => networkIcon(name) + `<span><b>${esc(name)}</b><small>${esc(protocol(name))}</small></span>`;
-    return `<details class="xe-network-picker" data-network-field="${property}">
-      <summary class="xe-select"><span class="xe-caption">${label}</span><span class="xe-select-value">${networkLabel(current)}${icon('down')}</span></summary>
-      <div class="xe-network-options" role="group" aria-label="${label}">${options.map(([name]) =>
-        `<button type="button" data-xe-network="${esc(name)}" aria-pressed="${name === current}">
-          ${networkLabel(name)}${name === current ? glyph('check') : ''}</button>`).join('')}</div></details>`;
-  };
+  const networkSelect = (property, label) => pickerRow(draft, property, label, options, networkIcon, protocol);
   const {received, fee} = numbers(draft);
   return '<div class="xe-token-hero">' + tokenMark(ticker) +
-    selectRow(draft, 'ticker', 'Актив', tokens) + '<small>Смена блокчейн-сети</small></div>' +
+    pickerRow(draft, 'ticker', 'Актив', tokens, tokenMark) + '<small>Смена блокчейн-сети</small></div>' +
     '<div class="xe-box">' + networkSelect('sourceNetwork', 'Исходная сеть') +
     switcher('networks', 'Поменять сети местами') + networkSelect('targetNetwork', 'Целевая сеть') + '</div>' +
     amountInput(draft, 'Сумма перевода', ticker, 'Доступно в сети ' + draft.sourceNetwork + ' · ' + amountText(available(ticker, draft.sourceNetwork), ticker)) +
@@ -301,48 +300,64 @@ export function createExtraFlows({page, go}) {
   function setField(input) {
     const field = input.dataset.xeField;
     if (!draft || !field || !Object.hasOwn(draft, field)) return;
+    draft[field] = input.value;
     if (field === 'value') {
-      draft.value = input.value;
       input.style.setProperty('--chars', Math.max(1, input.value.length));
       const {fee, received} = numbers(draft);
       const output = page.querySelector('[data-xe-net]');
       if (output) output.textContent = amountText(Math.max(0, received || 0), draft.kind === 'exchange' ? draft.targetTicker : draft.ticker);
       const cost = page.querySelector('[data-xe-fee]');
       if (cost) cost.textContent = amountText(Math.max(0, fee || 0), draft.ticker);
-    } else if (input.tagName === 'SELECT') {
-      const previous = draft[field];
-      draft[field] = input.value;
-      if (field === 'ticker' && draft.kind === 'bridge') {
-        const supported = getAsset(input.value).networks;
-        if (!supported.includes(draft.sourceNetwork)) draft.sourceNetwork = supported[0];
-        if (!supported.includes(draft.targetNetwork) || draft.targetNetwork === draft.sourceNetwork) {
-          draft.targetNetwork = supported.find(name => name !== draft.sourceNetwork);
-        }
-      }
-      const counterpart = {ticker:'targetTicker',targetTicker:'ticker',from:'to',to:'from',sourceNetwork:'targetNetwork',targetNetwork:'sourceNetwork'}[field];
-      if (counterpart && !(draft.kind === 'bridge' && field === 'ticker') && draft[counterpart] === input.value) draft[counterpart] = previous;
-      if (draft.kind === 'exchange') draft.quoteUntil = Date.now() + 30000;
-      paint();
-      page.querySelector('[data-xe-field="' + field + '"]')?.focus({preventScroll:true});
-    } else draft[field] = input.value;
+    }
     feedback('');
   }
   page.addEventListener('click', event => {
-    const option = event.target.closest('[data-xe-network]');
-    if (!option) return;
-    const field = option.closest('[data-network-field]').dataset.networkField;
-    const value = option.dataset.xeNetwork;
-    const counterpart = field === 'sourceNetwork' ? 'targetNetwork' : 'sourceNetwork';
-    if (draft[counterpart] === value) draft[counterpart] = draft[field];
+    const option = event.target.closest('[data-xe-option]');
+    if (!option || !draft) return;
+    const picker = option.closest('[data-xe-picker]');
+    const field = picker.dataset.xePicker;
+    const value = option.dataset.xeOption;
+    if (draft[field] === value) {
+      picker.open = false;
+      picker.querySelector('summary').focus();
+      return;
+    }
+    const previous = draft[field];
     draft[field] = value;
+    if (field === 'ticker' && draft.kind === 'bridge') {
+      const supported = getAsset(value).networks;
+      if (!supported.includes(draft.sourceNetwork)) draft.sourceNetwork = supported[0];
+      if (!supported.includes(draft.targetNetwork) || draft.targetNetwork === draft.sourceNetwork) {
+        draft.targetNetwork = supported.find(name => name !== draft.sourceNetwork);
+      }
+    } else {
+      const counterpart = {ticker:'targetTicker',targetTicker:'ticker',from:'to',to:'from',
+        sourceNetwork:'targetNetwork',targetNetwork:'sourceNetwork'}[field];
+      if (counterpart && draft[counterpart] === value) draft[counterpart] = previous;
+    }
+    if (draft.kind === 'exchange') draft.quoteUntil = Date.now() + 30000;
     paint();
-    page.querySelector(`[data-network-field="${field}"] summary`)?.focus({preventScroll:true});
+    page.querySelector(`[data-xe-picker="${field}"] summary`)?.focus();
   });
-  page.addEventListener('pointerdown', event => {
-    for (const picker of page.querySelectorAll('.xe-network-picker[open]')) if (!picker.contains(event.target)) picker.open = false;
+  for (const type of ['pointerdown', 'focusin']) {
+    page.addEventListener(type, event => {
+      for (const picker of page.querySelectorAll('.xe-picker[open]')) if (!picker.contains(event.target)) picker.open = false;
+    });
+  }
+  page.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const picker = event.target.closest('.xe-picker');
+    if (!picker) return;
+    event.preventDefault();
+    picker.open = true;
+    const options = [...picker.querySelectorAll('[data-xe-option]')];
+    const index = options.indexOf(event.target);
+    if (event.key === 'Home') options[0]?.focus();
+    else if (event.key === 'End') options.at(-1)?.focus();
+    else if (index < 0) picker.querySelector('[aria-pressed=true]')?.focus();
+    else options[Math.max(0, Math.min(options.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus();
   });
   page.addEventListener('input', event => { if (event.target.matches('input[data-xe-field]')) setField(event.target); });
-  page.addEventListener('change', event => { if (event.target.matches('select[data-xe-field]')) setField(event.target); });
   page.addEventListener('submit', event => {
     const form = event.target.closest('[data-xe-form]');
     if (!form || !draft) return;
