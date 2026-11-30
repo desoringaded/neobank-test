@@ -110,6 +110,10 @@
 .history-period-options [aria-pressed="true"] { background:#ffdfef1f; }
 .history-period-options button:focus-visible { outline-offset:-2px; }
 .screen.has-search-keyboard { --search-keyboard-height:220px; }
+.screen.has-search-keyboard:has(.search-keyboard[data-layout="decimal"]) :is(.dashboard,.bank-flow-context) {
+  mask-image:linear-gradient(to bottom,#000 calc(100% - var(--search-keyboard-height) - 10px),
+    transparent calc(100% - var(--search-keyboard-height)));
+}
 .screen:is(.has-search-keyboard, .has-native-keyboard) .bank-page:not(.bank-flow) .bank-scroll { padding-bottom:calc(var(--keyboard-inset) + 32px); }
 .screen [data-keyboard-docked] { display:none; }
 .keyboard-action-bar {
@@ -118,7 +122,6 @@
 .screen .overlay:has(> .keyboard-action-bar) { flex-direction:column; }
 .screen .overlay:has(> .keyboard-action-bar) .sheet { flex:1; min-height:0; }
 .bank-flow-sheet:has(> .keyboard-action-bar) :is(.bank-scroll, .bank-scroll:has(.prd)) { padding-bottom:12px; }
-.bank-flow-sheet:has(> .keyboard-action-bar) .cx-pad { display:none; }
 .keyboard-action-button {
   width:100%; min-height:max(49px, calc(40px / var(--fit))); padding:8px 18px; border-radius:28px; font-size:15px; font-weight:600;
   color:#251d2b; background:color-mix(in srgb, rgb(var(--glass-color)) 26%, #f5f2f7);
@@ -144,7 +147,23 @@
 .search-keys .key-control { background:rgb(250 220 246 / 9%); }
 .search-keyboard-tools button { max-width:none; font-size:13px; }
 .search-keyboard-tools .key-space { flex:3; }
-.search-keyboard[data-layout="decimal"] .search-keys button { max-width:none; height:40px; font-size:22px; }
+.search-keyboard[data-layout="decimal"] {
+  align-content:end;
+  gap:5px;
+  background:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:none;
+}
+.search-keyboard[data-layout="decimal"] .search-keys button {
+  max-width:none;
+  height:43px;
+  border-radius:14px;
+  font-size:23px;
+  font-variant-numeric:tabular-nums;
+  background:rgb(255 255 255 / 5%);
+}
+.search-keyboard[data-layout="decimal"] .search-keys button:active { background:rgb(255 255 255 / 16%); }
 
 /* Carets and glass highlights indicate input focus without a rectangular ring. */
 .screen :is(input,textarea,select):focus { outline:none; box-shadow:none; }

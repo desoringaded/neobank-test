@@ -33,7 +33,7 @@
   background: #ffffff0c;
   transition: background-color .2s ease, transform .2s ease;
 }
-.pay-option:active, .pay-pad button:active { transform: scale(.985); background-color: #ffffff24; }
+.pay-option:active { transform: scale(.985); background-color: #ffffff24; }
 .pay-option-icon {
   flex: 0 0 42px;
   display: grid;
@@ -100,21 +100,6 @@
 .pay-flow .primary { flex: none; min-height: 47px; margin: 8px 0 0; }
 .pay-error { color: #ffc2d0; font-size: 13px; line-height: 1.35; text-align: center; }
 .pay-error:empty { display: none; }
-.pay-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin-top: 2px;
-}
-.pay-pad button {
-  min-height: 43px;
-  border-radius: 14px;
-  background: #ffffff0c;
-  font-size: 23px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  touch-action: manipulation;
-}
 .pay-flow [aria-invalid=true] { color: #ffc2d0; }
 
 .money-overlay .sheet:has(.pay-flow) {

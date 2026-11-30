@@ -65,6 +65,11 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
       const updated = page.querySelector('.bank-flow-sheet > .bank-scroll') || page.querySelector('.bank-scroll');
       updated.scrollTop = top;
       enterContent(updated);
+      const amount = updated.querySelector('#cx-amount');
+      if (amount) {
+        amount.focus({ preventScroll:true });
+        amount.setSelectionRange(amount.value.length, amount.value.length);
+      }
     }
   };
   function begin(kind,ticker,patch={}) {
@@ -144,16 +149,14 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
     const incoming=draft.kind==='deposit';
     const unit=draft.fiat?'USD':draft.ticker;
     const tokenNum=amountValue();
-    const digits=['1','2','3','4','5','6','7','8','9',',','0','⌫'];
     return heading(incoming?'Пополнение':'Перевод')+'<div class="cx-party">'+party.mark+'<span><b>'+esc(party.name)+'</b><small>'+esc(party.sub)+'</small></span></div>'+
-      '<div class="cx-amount-block"><label for="cx-amount">'+(incoming?'Сумма пополнения':'Вы отправляете')+'</label><div class="cx-amount-entry"><input id="cx-amount" data-cx-field="amount" inputmode="none" autocomplete="off" maxlength="20" placeholder="0" value="'+esc(draft.amount)+'" style="width:'+Math.min(11,Math.max(1,draft.amount.length))+'ch">'+bt(esc(unit)+glyph('down'),act('change-token'),'cx-unit')+'</div>'+
+      '<div class="cx-amount-block"><label for="cx-amount">'+(incoming?'Сумма пополнения':'Вы отправляете')+'</label><div class="cx-amount-entry"><input id="cx-amount" data-cx-field="amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="0" value="'+esc(draft.amount)+'" style="width:'+Math.min(11,Math.max(1,draft.amount.length))+'ch">'+bt(esc(unit)+glyph('down'),act('change-token'),'cx-unit')+'</div>'+
       bt('<span data-cx-equivalent>'+esc(draft.fiat?display(tokenNum):usd(tokenNum*asset().price))+'</span> '+glyph('exchange'),act('fiat'),'cx-equivalent')+
       (incoming?'':'<p class="cx-note">Доступно '+esc(display(available()))+' '+bt('Макс',act('percent','100'),'cx-text')+'</p>')+'</div>'+
       (incoming?'':'<div class="cx-chips">'+[25,50,75,100].map(n=>bt(n+'%',act('percent',n),'')).join('')+'</div>')+
       (draft.kind==='garden'?'<label class="cx-field">Комментарий<input data-cx-field="comment" maxlength="120" placeholder="Добавить комментарий" value="'+esc(draft.comment)+'"></label>':'')+
       '<div class="cx-lines">'+line(incoming?'Сеть':'Комиссия'+(draft.kind==='external'?' сети':''),incoming?draft.network:fee()?display(fee()):'Бесплатно')+'<div class="cx-line"><span>'+(incoming?'Будет зачислено':'Всего спишется')+'</span><strong data-cx-total>'+esc(display(tokenNum+fee()))+'</strong></div></div>'+
-      errorBox+'<div class="cx-keypad-step">'+continueEditing('amount-next')+
-      '<div class="cx-pad" role="group" aria-label="Цифровая клавиатура">'+digits.map(k=>bt(k==='⌫'?glyph('delete'):k,act('key',k)+' aria-label="'+(k==='⌫'?'Стереть цифру':k)+'"','')).join('')+'</div></div>';
+      errorBox+continueEditing('amount-next');
   }
   function reviewPage() {
     const incoming=draft.kind==='deposit', external=draft.kind==='external', total=amountValue()+fee(), party=recipient();
@@ -351,7 +354,6 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
     } catch (e) {if(route===current) hint(e.message?.includes('QR')?e.message:'Не удалось прочитать изображение.');}
     input.value='';
   });
-  page.addEventListener('pointerdown', e=>{if(e.target.closest('[data-cx="key"]')) e.preventDefault();});
   page.addEventListener('click',async event=>{
     const b=event.target.closest('[data-cx]');
     if(!b) return;
@@ -398,16 +400,6 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
       const scale=10**asset().precision;
       const n=Math.floor(Math.max(0,available()-fee())*Number(value)/100*scale+1e-8)/scale;
       setDraft({fiat:false,amount:plain(n)});redraw();return;
-    }
-    if(key==='key') {
-      const field=page.querySelector('#cx-amount');
-      let start=field.selectionStart??field.value.length;
-      const end=field.selectionEnd??start;
-      if(value==='⌫' && start===end) start=Math.max(0,start-1);
-      const next=field.value.slice(0,start)+(value==='⌫'?'':value)+field.value.slice(end);
-      if(!/^\d{0,12}([,.]\d{0,12})?$/.test(next)) return;
-      field.setRangeText(value==='⌫'?'':value,start,end,'end');
-      setDraft({amount:field.value});syncAmount();field.focus({preventScroll:true});return;
     }
     if(key==='amount-next') {const issue=amountError();if(issue)return hint(issue);return nav('review/'+draft.ticker);}
     if(key==='commit') return commit();
@@ -487,7 +479,6 @@ export function installCrypto({page, go, back, receiptView, entryRow}) {
     requestAnimationFrame(()=>{
       if(route!==next || !location.hash.startsWith('#crypto/'))return;
       if(flow==='recipient')validRecipient();
-      if(flow==='amount'){const input=page.querySelector('#cx-amount');input?.focus({preventScroll:true});input?.setSelectionRange(input.value.length,input.value.length);}
     });
     return '<div class="bank-scroll crypto-scroll'+(flow==='operation'?' receipt-scroll crypto-receipt':'')+(flow==='result'?' cx-result-scroll':'')+'"><div class="cx-screen" data-cx-view="'+esc(flow)+'">'+html+'</div></div>';
   }

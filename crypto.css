@@ -81,10 +81,7 @@
 .cx-line { display: flex; align-items: baseline; justify-content: space-between; gap: 13px; min-height: 33px; padding: 8px 0; font-size: 14px; }
 .cx-line > span { flex: 1; min-width: 0; color: var(--cx-muted); }
 .cx-line > strong { max-width: 62%; text-align: right; font-weight: 550; overflow-wrap: anywhere; }
-.cx-keypad-step { margin-top:auto; }
-.cx-pad { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; margin-top:9px; }
-.cx-pad button { display: grid; place-items: center; min-height: 51px; border-radius: 17px; font-size: 26px; letter-spacing: -.5px; }
-.cx-pad button:active, .cx-row:active, .cx-chips button:active { background: #ffffff10; }
+.cx-row:active, .cx-chips button:active { background: #ffffff10; }
 .cx-field { display: block; font-size:13px; color:var(--cx-muted); margin: 7px 0; padding: 10px 14px; border-radius: 15px; background: var(--cx-raised); }
 .cx-field input { margin-top: 6px; font-size: 16px; }
 .cx-lead { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin: 12px 0 16px; }

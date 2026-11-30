@@ -589,7 +589,9 @@ export function installBank() {
     draw();
     if (snapshot) sectionMotion.play(snapshot, next);
     else if (!enteringSheet) enterContent(page.querySelector('.bank-scroll'), backward ? -1 : 1);
-    (page.querySelector('#profile-name') || page.querySelector('h1'))?.focus({preventScroll:true});
+    const amount = page.querySelector('#cx-amount');
+    (amount || page.querySelector('#profile-name') || page.querySelector('h1'))?.focus({preventScroll:true});
+    if (amount) amount.setSelectionRange(amount.value.length, amount.value.length);
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-bank]');if(!b)return;

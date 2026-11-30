@@ -193,14 +193,11 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     } else {
       source = item(draft.kind === 'transfer' ? 'Откуда' : 'Куда', draft.kind === 'transfer' ? m.source : m.destination);
     }
-    const keys = ['1','2','3','4','5','6','7','8','9',',','0','⌫'];
     return summaryBox(m) + source + '<div class="pay-amount"><label for="pay-amount">Сумма</label><div>' +
       '<input id="pay-amount" name="amount" placeholder="0" value="' + escape(draft.amount) +
-      '" inputmode="none" autocomplete="off" maxlength="12" aria-describedby="pay-available pay-error"><span>' + suffix +
+      '" inputmode="decimal" autocomplete="off" maxlength="12" aria-describedby="pay-available pay-error"><span>' + suffix +
       '</span></div><small id="pay-available">' + (available ? 'Доступно ' + displayAmount(available.balance, available.currency) : 'Зачисление на ' + getAccount(draft.accountId).label.toLowerCase()) +
-      '</small></div><small class="pay-error" id="pay-error" role="status"></small>' + primary('Продолжить') +
-      '<div class="pay-pad" role="group" aria-label="Цифровая клавиатура">' + keys.map(key =>
-        '<button type="button" data-pay-key="' + key + '" aria-label="' + (key === '⌫' ? 'Стереть цифру' : key) + '">' + key + '</button>').join('') + '</div>';
+      '</small></div><small class="pay-error" id="pay-error" role="status"></small>' + primary('Продолжить');
   }
   function review(m) {
     const amount = displayAmount(cents(draft.amount), draft.currency);
@@ -304,17 +301,6 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
       input.focus({ preventScroll: true });
     }
   }
-  function addDigit(key) {
-    const field = content.querySelector('#pay-amount');
-    if (!field) return;
-    let start = field.selectionStart;
-    const end = field.selectionEnd;
-    if (key === '⌫' && start === end) start = Math.max(0, start - 1);
-    if (key !== '⌫' && field.value.length - (end - start) >= field.maxLength) return;
-    field.setRangeText(key === '⌫' ? '' : key, start, end, 'end');
-    field.focus({ preventScroll: true });
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-  }
   async function copyRef(button) {
     const label = button.querySelector('small');
     try {
@@ -331,9 +317,6 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
       label.textContent = 'Выделено для копирования';
     }
   }
-  content.addEventListener('pointerdown', event => {
-    if (event.target.closest('[data-pay-key]')) event.preventDefault();
-  });
   content.addEventListener('click', event => {
     const button = event.target.closest('.pay-flow button');
     if (!button) return;
@@ -341,7 +324,6 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     if (button.hasAttribute('data-pay-close')) dismiss();
     else if (button.hasAttribute('data-pay-choice')) onChoice(button.dataset.payChoice);
     else if (button.hasAttribute('data-pay-cards')) advance('cards');
-    else if (button.dataset.payKey) addDigit(button.dataset.payKey);
     else if (button.dataset.payCopy) copyRef(button);
   });
   content.addEventListener('input', event => {
