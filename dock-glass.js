@@ -1,9 +1,19 @@
-import { lensOffset } from './lens.js';
+import { createDisplacementFilter, lensOffset } from './lens.js';
 
-const SVG = 'http://www.w3.org/2000/svg';
 const displacementScale = 64;
 
-function makeFilter(defs, dock, tab, key) {
+// Distance inward from the rounded capsule. Only its bevel replaces pixels;
+// the live list stays directly visible across the entire flat centre.
+function rimAt(x, y, width, height) {
+  const radius = height / 2;
+  const capX = Math.max(radius, Math.min(width - radius, x));
+  const depth = radius - Math.hypot(x - capX, y - radius);
+  if (depth < 0) return 0;
+  const edge = Math.min(1, Math.max(0, (13 - depth) / 5));
+  return edge * edge * (3 - 2 * edge);
+}
+
+function makeOptics(defs, dock, tab, key) {
   const width = dock.offsetWidth, height = dock.offsetHeight;
   const tabX = tab.offsetLeft, tabY = tab.offsetTop;
   const tabWidth = tab.offsetWidth, tabHeight = tab.offsetHeight;
@@ -12,45 +22,33 @@ function makeFilter(defs, dock, tab, key) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
+  if (!ctx) return;
   const map = ctx.createImageData(width, height);
+  const mask = ctx.createImageData(width, height);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       let px = x + .5, py = y + .5;
       const tx = px - tabX, ty = py - tabY;
-      const capX = Math.max(radius, Math.min(tabWidth - radius, tx));
-      if (Math.hypot(tx - capX, ty - radius) <= radius) {
+      const tabEdge = rimAt(tx, ty, tabWidth, tabHeight);
+      if (tabEdge) {
         const [dx, dy] = lensOffset(tx, ty, tabWidth, tabHeight, radius);
-        px += dx;
-        py += dy;
+        px += tabEdge * dx;
+        py += tabEdge * dy;
       }
+      const dockEdge = rimAt(x + .5, y + .5, width, height);
       const [dx, dy] = lensOffset(px, py, width, height, height / 2);
       const i = (y * width + x) * 4;
-      map.data[i] = Math.round(255 * (.5 + (px + dx - x - .5) / displacementScale));
-      map.data[i + 1] = Math.round(255 * (.5 + (py + dy - y - .5) / displacementScale));
+      map.data[i] = Math.round(255 * (.5 + (px + dockEdge * dx - x - .5) / displacementScale));
+      map.data[i + 1] = Math.round(255 * (.5 + (py + dockEdge * dy - y - .5) / displacementScale));
       map.data[i + 3] = 255;
+      mask.data[i + 3] = 255 * Math.max(dockEdge, tabEdge);
     }
   }
   ctx.putImageData(map, 0, 0);
-  const filter = document.createElementNS(SVG, 'filter');
-  filter.id = 'garden-dock-' + key;
-  // One pass bends the backdrop through both the tab and the capsule. Labels
-  // and button icons are siblings and therefore never pass through the filter.
-  filter.setAttribute('x', '0');
-  filter.setAttribute('y', '0');
-  filter.setAttribute('width', '100%');
-  filter.setAttribute('height', '100%');
-  filter.setAttribute('color-interpolation-filters', 'sRGB');
-  filter.innerHTML = `<feImage width="100%" height="100%" preserveAspectRatio="none" result="surface"/>
-    <feGaussianBlur in="SourceGraphic" stdDeviation="1.35" edgeMode="duplicate" result="backdrop"/>
-    <feDisplacementMap in="backdrop" in2="surface" scale="${displacementScale}" xChannelSelector="R" yChannelSelector="G"/>`;
-  const url = canvas.toDataURL();
-  const mapNode = filter.firstElementChild;
-  mapNode.setAttribute('href', url);
-  mapNode.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
-  defs.append(filter);
-  return 'url("#' + filter.id + '")';
+  const filter = createDisplacementFilter(defs, 'garden-dock-' + key, canvas, displacementScale, .45);
+  ctx.putImageData(mask, 0, 0);
+  return { filter, bevel: 'url("' + canvas.toDataURL() + '")' };
 }
 
 // WebKit supports an SVG filter on an element, but an SVG URL used as a
@@ -148,10 +146,11 @@ export function installDockGlass(screen) {
     const tab = dock.querySelector('button[aria-current]');
     if (!tab || !dock.offsetWidth || !tab.offsetWidth) return;
     const key = [dock.offsetWidth, dock.offsetHeight, tab.offsetLeft, tab.offsetTop, tab.offsetWidth, tab.offsetHeight].join('-');
-    if (!cached.has(key)) cached.set(key, makeFilter(defs, dock, tab, key));
-    const filter = cached.get(key);
-    if (!filter) return;
-    dock.style.setProperty('--dock-lens', filter);
+    if (!cached.has(key)) cached.set(key, makeOptics(defs, dock, tab, key));
+    const optics = cached.get(key);
+    if (!optics) return;
+    dock.style.setProperty('--dock-lens', optics.filter);
+    dock.style.setProperty('--dock-bevel', optics.bevel);
     if (nativeBackdrop) dock.dataset.dockGlass = 'backdrop';
     else if (!dispose) {
       dock.dataset.dockGlass = 'projection';

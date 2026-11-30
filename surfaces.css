@@ -1,6 +1,5 @@
 /* Shared finish for the transparent controls and sheets. */
 .screen {
-  --glass-fill: rgb(255 255 255 / 4%);
   --glass-inner-light: inset 0 4px 4px rgb(255 255 255 / 4%);
   --glass-edge-light: linear-gradient(140deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 4%) 24%, transparent 55%, rgb(255 255 255 / 16%) 94%);
 }
@@ -24,6 +23,8 @@
 .screen .bank-page { animation: none; }
 .screen .dock {
   animation: none;
+  background: transparent;
+  --tint: transparent;
   left: 50%;
   margin-left: -155.5px;
   align-items: flex-start;
@@ -34,15 +35,17 @@
     rgb(249 242 255 / 6%) 195deg, transparent 263deg, rgb(255 255 255 / 58%));
 }
 .screen .dock::before {
-  background:
-    radial-gradient(ellipse 75% 48% at 42% -27%, rgb(255 249 255 / 22%), transparent),
-    linear-gradient(170deg, rgb(255 255 255 / 4%), rgb(217 220 237 / 1%) 46%, rgb(240 234 247 / 4%));
-  -webkit-backdrop-filter: blur(1.35px);
-  backdrop-filter: blur(1.35px);
-  box-shadow: var(--glass-inner-light), inset 0 -2px 3px rgb(0 0 0 / 7%),
-    inset 1px 1.5px 2.5px rgb(255 246 255 / 9%), inset -1px -1px 2px rgb(255 244 251 / 6%);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1.5px 2px rgb(255 252 255 / 14%), inset 0 -2px 2.5px rgb(220 209 233 / 8%);
 }
-.screen .dock[data-dock-glass="backdrop"]::before { backdrop-filter: var(--dock-lens); }
+.screen .dock[data-dock-glass="backdrop"]::before {
+  -webkit-backdrop-filter: var(--dock-lens);
+  backdrop-filter: var(--dock-lens);
+  -webkit-mask-image: var(--dock-bevel);
+  mask-image: var(--dock-bevel);
+}
 .screen .dock::after { background: var(--dock-rim); }
 .screen .dock .dock-glass-crop,
 .screen .dock .dock-glass-projection {
@@ -54,12 +57,10 @@
   border-radius: inherit;
   overflow: hidden;
   z-index: -2;
+  -webkit-mask-image: var(--dock-bevel);
+  mask-image: var(--dock-bevel);
 }
 .screen .dock .dock-glass-projection { overflow: hidden; filter: var(--dock-lens); }
-.screen .dock[data-dock-glass="projection"]:has(.dock-glass-crop:not([hidden]))::before {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
 .screen .dock button {
   position: relative;
   z-index: 0;
@@ -84,8 +85,8 @@
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(ellipse 101px 57px at 45.45% 97.85%, rgb(255 5 126 / 40%), rgb(131 7 70 / 33%) 50%, rgb(40 10 26 / 15%));
-  box-shadow: var(--glass-inner-light), inset 0 -2px 3px rgb(255 133 190 / 7%);
+  background: transparent;
+  box-shadow: inset 0 -5px 9px -2px rgb(255 5 126 / 32%), inset 0 1px 3px rgb(255 196 227 / 10%);
 }
 .screen .dock [aria-current]::after {
   content: "";
@@ -112,6 +113,7 @@
 /* The optical layer is a sibling so it stays pinned when a long form scrolls. */
 .screen .overlay { --sheet-radius: 32px; }
 .screen .overlay:not(.transfer-leaving) { animation: none; }
+.screen[data-view="sheet"] .dashboard { opacity: 0; }
 @keyframes glass-sheet-in { from { translate: 0 24px; } to { translate: 0 0; } }
 .screen .overlay:not(.qr-overlay):not(.transfer-leaving) :is(.sheet, .sheet-material) {
   animation: glass-sheet-in 340ms cubic-bezier(.22, 1, .36, 1);
@@ -123,14 +125,16 @@
   border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
   overflow: hidden;
   pointer-events: none;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: var(--sheet-optics, blur(2px));
 }
 .sheet-material::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 1px 0 #ffffff45, inset 1px 0 1px #ffffff19, inset -1px 0 1px #ffffff23;
-  background: linear-gradient(155deg, #ffffff0a, transparent 26%);
+  box-shadow: inset 0 1px 0 #fff5, inset 1px 0 1px #ffffff20, inset -1px 0 1px #ffffff24;
+  background: linear-gradient(155deg, #ffffff09, transparent 24%);
 }
 .sheet-lens,.action-lens {
   width: 100%;
@@ -158,15 +162,12 @@
   border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  background: var(--glass-fill);
-  -webkit-backdrop-filter: blur(5px) saturate(1.08);
-  backdrop-filter: blur(5px) saturate(1.08);
-  box-shadow: var(--glass-inner-light);
-}
-.screen .overlay:has(.sheet-lens[data-ready]) .sheet {
+  background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  box-shadow: var(--glass-inner-light);
 }
+.screen .overlay:not(.qr-overlay) .sheet-head { text-shadow: 0 1px 4px #160814b0; }
 .qr-overlay .sheet-material { display: none; }
 .screen .overlay .sheet-handle:not([hidden]) {
   margin: -27px auto 7px;
@@ -181,9 +182,3 @@
 .screen .overlay .sheet label,
 .screen .overlay .amount-block small { color: #e4dce2; }
 .screen .overlay #amount-error:not(:empty) { color: #ffd1dc; }
-
-@media (prefers-reduced-transparency: reduce) {
-  .screen .dock::before,
-  .screen .overlay:not(.qr-overlay) .sheet { background-color: #231c26; }
-  .action-lens,.sheet-material { display:none; }
-}

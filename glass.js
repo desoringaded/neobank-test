@@ -1,4 +1,4 @@
-import { lensOffset } from './lens.js';
+import { createDisplacementFilter, lensOffset } from './lens.js';
 import { installDockGlass } from './dock-glass.js';
 
 const background = '#0b090f';
@@ -120,9 +120,9 @@ function createLens(element, topOnly = false) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   canvas.className = topOnly ? 'sheet-lens' : 'action-lens';
-  const context = canvas.getContext('2d', { alpha: false });
+  const context = canvas.getContext('2d', { alpha: topOnly });
   element.prepend(canvas);
-  let raster, offsetsX, offsetsY, shapeKey, drawnKey;
+  let raster, offsetsX, offsetsY, samples, shapeKey, drawnKey;
 
   return (box, frame) => {
     if (!context || box.width <= 0 || box.height <= 0) return;
@@ -138,14 +138,17 @@ function createLens(element, topOnly = false) {
       raster = context.createImageData(canvas.width, canvas.height);
       offsetsX = new Float32Array(canvas.width * canvas.height);
       offsetsY = new Float32Array(offsetsX.length);
+      samples = [];
       const radius = topOnly ? parseFloat(getComputedStyle(element).borderTopLeftRadius) : Math.min(w,h)/2;
       for (let i = 0; i < offsetsX.length; i++) {
         const x = (i % canvas.width + .5) * w / canvas.width;
         const y = (Math.floor(i / canvas.width) + .5) * h / canvas.height;
-        const [ox, oy] = lensOffset(x, y, w, h, radius, topOnly);
+        const [ox, oy, weight] = lensOffset(x, y, w, h, radius, topOnly);
+        if (!weight) continue;
+        samples.push(i);
         offsetsX[i] = (x + ox) / w;
         offsetsY[i] = (y + oy) / h;
-        raster.data[i * 4 + 3] = 255;
+        raster.data[i * 4 + 3] = Math.round(255 * weight);
       }
       shapeKey = key;
       drawnKey = null;
@@ -155,7 +158,7 @@ function createLens(element, topOnly = false) {
     const x0 = box.x * frame.sx - .5, y0 = box.y * frame.sy - .5;
     const width = box.width * frame.sx, height = box.height * frame.sy;
     const src = frame.pixels, dst = raster.data, stride = 4 * frame.width;
-    for (let i = 0; i < offsetsX.length; i++) {
+    for (const i of samples) {
       const x = Math.max(0,Math.min(frame.width - 1.001, x0 + offsetsX[i] * width));
       const y = Math.max(0,Math.min(frame.height - 1.001, y0 + offsetsY[i] * height));
       const ix = Math.floor(x), iy = Math.floor(y);
@@ -174,19 +177,58 @@ function createLens(element, topOnly = false) {
   };
 }
 
+// Chromium can displace the actual composited backdrop. On engines without
+// that capability only the curved rim is sampled; the entire centre stays clear.
+function installSheetLens(material) {
+  if (!window.chrome || !window.CSS?.supports('backdrop-filter', 'url("#garden-sheet")')) return false;
+  const defs = document.querySelector('.definitions defs');
+  const map = document.createElement('canvas');
+  const ctx = map.getContext('2d');
+  if (!ctx || !defs) return false;
+  const scale = 96;
+  let previousSize, generation = 0, previousId;
+  function resize() {
+    const w = material.clientWidth, h = material.clientHeight;
+    if (!w || !h || previousSize === w + ',' + h) return;
+    const radius = parseFloat(getComputedStyle(material).borderTopLeftRadius);
+    map.width = Math.ceil(w / 2);
+    map.height = Math.ceil(h / 2);
+    const pixels = ctx.createImageData(map.width, map.height);
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        const [dx, dy] = lensOffset((x + .5) * w / map.width, (y + .5) * h / map.height, w, h, radius, true);
+        const i = (y * map.width + x) * 4;
+        pixels.data[i] = Math.round(255 * (.5 + dx / scale));
+        pixels.data[i + 1] = Math.round(255 * (.5 + dy / scale));
+        pixels.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    const id = 'garden-sheet-' + (++generation);
+    const filter = createDisplacementFilter(defs, id, map, scale, 2, w, h);
+    material.style.setProperty('--sheet-optics', filter);
+    if (previousId) document.getElementById(previousId)?.remove();
+    previousId = id;
+    previousSize = w + ',' + h;
+  }
+  new ResizeObserver(resize).observe(material);
+  resize();
+  return true;
+}
+
 export function installGlass(screen) {
   installDockGlass(screen);
   const scene = screen.querySelector('.scene'), overlay = screen.querySelector('.overlay');
-  const sample = sceneSampler(screen, scene, schedule);
-  if (!sample) return;
   const sheet = overlay.querySelector('.sheet');
   const material = document.createElement('div');
   material.className = 'sheet-material';
   material.setAttribute('aria-hidden','true');
   sheet.before(material);
-  const renderSheet = createLens(material, true);
+  const nativeSheet = installSheetLens(material);
+  const sample = sceneSampler(screen, scene, schedule);
+  if (!sample) return;
+  const renderSheet = nativeSheet ? null : createLens(material, true);
   const orbs = [...screen.querySelectorAll('.dashboard .orb')].map(element => ({ element, draw: createLens(element) }));
-  const reduced = matchMedia('(prefers-reduced-transparency: reduce)');
   const videos = [...scene.querySelectorAll('video')];
   let request = 0, animateUntil = 0;
   function schedule() {
@@ -198,7 +240,7 @@ export function installGlass(screen) {
   }
   function render(now) {
     request = 0;
-    if (reduced.matches || screen.classList.contains('bank-open') || overlay.classList.contains('qr-overlay')) return;
+    if (screen.classList.contains('bank-open') || overlay.classList.contains('qr-overlay') || (!overlay.hidden && nativeSheet)) return;
     const bounds = screen.getBoundingClientRect();
     if (!bounds.width) return;
     const scale = screen.clientWidth / bounds.width;
@@ -236,6 +278,5 @@ export function installGlass(screen) {
   screen.addEventListener('scroll', schedule, true);
   screen.addEventListener('load', schedule, true);
   document.addEventListener('visibilitychange', schedule);
-  reduced.addEventListener('change', schedule);
   followTransition();
 }
