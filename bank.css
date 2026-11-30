@@ -2,14 +2,15 @@
 .home-content{position:relative;margin-top:-52px;padding:654px 0 112px}
 .home-content .offer{position:relative;top:auto;left:auto;margin:8px auto 22px;width:305px;gap:14px}
 .home-ledger{padding:0 27px;animation:rise .65s .5s backwards}
-.ledger-title,.card-item,.entry-row,.menu-row,.bank-line,.plastic-head,.plastic-foot{display:flex;align-items:center;justify-content:space-between}
+.ledger-title,.card-item,.menu-row,.bank-line,.plastic-head,.plastic-foot{display:flex;align-items:center;justify-content:space-between}
+.ledger-title{align-items:baseline;gap:12px}
 .ledger-title h2,.bank-page h2{margin:0;font-size:20px;letter-spacing:-.7px;font-weight:550}
 .ledger-title button,.bank-link{padding:8px 0;color:#e0aac6;font-size:13px}
-.entry-row{width:100%;padding:11px 0;text-align:left;gap:12px;min-height:60px}
-.entry-row>span,.card-item>span,.menu-row>span{flex:1;min-width:0}
+.ledger-title button{flex:none}
+.card-item>span,.menu-row>span{flex:1;min-width:0}
 .entry-row b,.card-item b,.menu-row span{font-size:15px;font-weight:500}
 .entry-row small,.card-item small,.menu-row small{display:block;margin-top:3px;color:#aaa1aa;font-size:12px}
-.entry-row strong{font-size:15px;font-weight:550;white-space:nowrap;font-variant-numeric:tabular-nums}
+.entry-row strong{font-size:15px;font-weight:550;font-variant-numeric:tabular-nums}
 .income{color:#a3dcc0}
 .screen.home-scrolled .scene{transform:translateY(calc(0px - var(--home-scroll)))}
 .status{z-index:6}

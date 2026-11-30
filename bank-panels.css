@@ -23,25 +23,30 @@
 .bank-flow-sheet .bank-note { overflow-wrap:anywhere; }
 
 /* Use the same transaction rows in every chronological list. */
-.screen .entry-row {
-  padding:12px 13px;
-  min-height:68px;
-  border-radius:17px;
-  gap:10px;
+.entry-row {
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) fit-content(44%);
+  align-items:baseline;
+  column-gap:10px;
+  width:100%;
+  min-height:58px;
+  padding:9px 0;
+  text-align:left;
+  line-height:1.25;
 }
-.screen .entry-row + .entry-row { margin-top:7px; }
+.entry-row + .entry-row { border-top:1px solid #fff1; }
 .entry-mark {
   width:38px;
   height:38px;
   display:grid;
+  align-self:center;
   place-items:center;
-  flex:none;
   border-radius:13px;
   background:rgb(var(--glass-color) / 11%);
   color:rgb(var(--glass-color) / 86%);
 }
 .entry-mark svg { width:20px; height:20px; }
-.screen .entry-row strong { text-align:right; max-width:44%; white-space:normal; overflow-wrap:anywhere; }
+.entry-row strong { text-align:right; overflow-wrap:anywhere; }
 .history-feed h2 { margin:22px 0 9px; }
 .history-feed h2:first-child { margin-top:18px; }
 
