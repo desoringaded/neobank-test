@@ -12,7 +12,6 @@
   text-align: left; min-width: 0;
 }
 .xe-select { cursor: pointer; }
-.xe-select:focus-within { outline: 2px solid #d6b4ed; outline-offset: 3px; border-radius: 9px; }
 .xe-caption, .xe-text > span, .xe-amount > label, .xe-summary small { color: var(--xe-muted); font-size: 14px; }
 .xe-select-value { display: flex; align-items: center; gap: 10px; min-height: 28px; }
 .xe-select-value > span:not(:only-child) { display: grid; gap: 4px; min-width: 0; }
@@ -43,10 +42,9 @@
 .xe-amount > div { display:flex; align-items:baseline; gap:6px; justify-content:center; width:100%; min-width:0; }
 .xe-amount input {
   width:calc(var(--chars, 1) * .63em + .13em); min-width:.82em; max-width:65%;
-  border:0; border-radius:0; padding:0; outline:0; background:transparent; color:var(--xe-ink);
+  appearance:none; border:0; border-radius:0; padding:0; outline:0; background:transparent; color:var(--xe-ink);
   text-align:right; font:550 42px/1.12 Onest,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.055em; caret-color:var(--xe-violet);
 }
-.xe-amount input:focus-visible { box-shadow:0 1px #cfbfe37d; }
 .xe-amount input::placeholder { color:#b6aebb; }
 .xe-amount b { font-size:26px; font-weight:500; color:var(--xe-violet); letter-spacing:-.035em; }
 .xe-summary { margin:5px 0 13px; }

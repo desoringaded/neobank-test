@@ -12,14 +12,10 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffa8ce;outline-offse
 .screen{position:absolute;inset:23px 24px;overflow:hidden;border-radius:62px;background:#06080d;isolation:isolate}
 .scene,.poster,.intro-poster,.dashboard,.scene video{position:absolute;inset:0}
 .scene{overflow:hidden;pointer-events:none;isolation:isolate;z-index:0}
-.poster{background:#06080d url("assets/gradient.png") left top/402px 752px no-repeat}
+.poster{background:#06080d url("assets/scenes/burgundy-idle.webp") center/cover no-repeat}
 .scene:not([data-state="static"]) .poster{visibility:hidden}
-.intro-poster{background:#06080d url("assets/scenes/intro-poster.webp") center/cover no-repeat;visibility:hidden}
+.intro-poster{background:#06080d url("assets/scenes/burgundy-entrance.webp") center/cover no-repeat;visibility:hidden}
 .scene[data-state="loading"] .intro-poster,.scene[data-state="intro"] .intro-poster{visibility:visible}
-.flower-glow,.bloom{position:absolute;top:173px;left:15px;width:372px;height:372px}
-.flower-glow{background:url("assets/flower.png") center/137.63% no-repeat;filter:brightness(0) invert(1) blur(27.5px);mix-blend-mode:overlay;opacity:.94}
-.bloom{overflow:hidden}
-.bloom img{width:137.63%;position:absolute;top:-18.82%;left:-18.82%}
 .scene video{height:100%;width:100%;object-fit:cover;opacity:0;object-position:center}
 .scene video.scene-underlay{opacity:1;z-index:1}
 .scene video.scene-current{opacity:1;z-index:2}
@@ -119,7 +115,7 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
   -webkit-backdrop-filter: blur(14px);
   animation: transfer-sheet-in 460ms cubic-bezier(.22, 1, .36, 1) 120ms both;
 }
-.transfer-overlay.transfer-leaving {
+.screen .overlay.transfer-leaving {
   pointer-events: none;
   animation: transfer-overlay-out 320ms ease both;
 }
@@ -141,7 +137,7 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 
 @media (prefers-reduced-motion: no-preference) {
   .device, .intro-poster, .status, .profile, .bell, .account, .balance,
-  .bloom, .flower-glow, .dock {
+  .dock {
     --enter-x: 0px;
     --enter-y: 0px;
     --enter-scale: 1;
@@ -162,13 +158,6 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
   .bell { --enter-x: 30px; --enter-delay: 190ms; }
   .account { --enter-y: -16px; --enter-delay: 230ms; }
   .balance { --enter-y: -14px; --enter-delay: 295ms; }
-
-  .bloom, .flower-glow {
-    --enter-y: 18px;
-    --enter-scale: .96;
-    --enter-delay: 210ms;
-    --enter-duration: 1000ms;
-  }
 
   .dock { --enter-y: 24px; --enter-delay: 600ms; }
 

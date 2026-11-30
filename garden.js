@@ -1,5 +1,5 @@
 import { installSearchKeyboard } from './search-keyboard.js';
-import { fundingBackdrop } from './funding-media.js';
+import { fundingBackdrop, installFundingMedia } from './funding-media.js';
 import { SceneController } from './scene.js';
 import { installBank } from './bank.js';
 import { installAccounts } from './accounts.js';
@@ -10,28 +10,8 @@ import { installGlass } from './glass.js';
 const clip = name => 'assets/scenes/' + name + '.mp4';
 
 const states = {
-  intro: {
-    src: clip('intro'), view: 'home', after: 'main-idle', speedFor: { transfer: 2.5 }
-  },
-  'main-idle': {
-    src: clip('main-idle'), view: 'home', loop: true, blend: true,
-    startFrom: { 'zoom-out': 7 },
-    routes: { transfer: 'zoom-in' }
-  },
-  'zoom-in': {
-    src: clip('zoom-in'), view: 'transfer', after: 'macro-idle', blend: true,
-    reverseTo: 'zoom-out', frameRate: 24, routes: { home: 'zoom-out' }
-  },
-  'macro-idle': {
-    // Without a separate clip this state keeps the last zoom-in frame.
-    // An independent looping clip would leave zoom-out to start at frame zero.
-    view: 'transfer', reverseTo: 'zoom-out', frameRate: 24, routes: { home: 'zoom-out' }
-  },
-  'zoom-out': {
-    src: clip('zoom-out'), view: 'returning', after: 'main-idle', blend: true,
-    reveal: { view: 'home', remaining: .42 },
-    reverseTo: 'zoom-in', frameRate: 24, routes: { transfer: 'zoom-in' }
-  }
+  intro: { src:clip('burgundy-entrance'), view:'home', after:'main-idle', speedFor:{transfer:2} },
+  'main-idle': { src:clip('burgundy-idle'), view:'home', loop:true, blend:true }
 };
 
 function fitPhone() {
@@ -70,6 +50,7 @@ function panelRoute() {
 function showPanel(key, accountId) {
   accounts.select(accountId);
   panel = key;
+  closeButton.hidden = key !== 'qr';
   if (key === 'topup') overlay.insertAdjacentHTML('afterbegin', fundingBackdrop(accountId, 'entryClip'));
   overlay.hidden = false;
   overlay.inert = false;
@@ -94,7 +75,7 @@ function showPanel(key, accountId) {
 function closePanel(animate = false) {
   overlay.querySelector('.funding-backdrop')?.remove();
   if (panel === 'qr') qr.close();
-  const fadeOut = animate && overlay.classList.contains('transfer-overlay');
+  const fadeOut = animate && panel !== 'qr';
   overlay.inert = true;
   if (fadeOut) overlay.classList.add('transfer-leaving');
   else overlay.hidden = true;
@@ -178,6 +159,7 @@ scene.setActive(accounts.id === 'main' && !document.hidden);
 scene.start();
 syncRoute();
 installGlass(screen);
+installFundingMedia(screen);
 installSearchKeyboard(screen);
 
 dashboard.addEventListener('click', event => {
@@ -232,6 +214,7 @@ handle.addEventListener('pointerup', event => {
   if (event.clientY - dragStart > 22) dismiss();
   dragStart = undefined;
 });
+handle.addEventListener('pointercancel', () => { dragStart = undefined; });
 
 function updateKeyboardInset() {
   const viewport = window.visualViewport;

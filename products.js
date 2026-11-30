@@ -107,7 +107,7 @@ function overview() {
 function catalogView() {
   return section('all', head('Новый продукт') + '<div class="prd-catalog">' + Object.entries(catalog).map(([id,[label, subtitle]]) =>
     `<button type="button" class="prd-tile prd-tile-${id}" data-product-action="start" data-value="${id}">
-      <span class="prd-tile-art" aria-hidden="true">${id === 'card' ? '<i></i><i></i>' : ''}</span>
+      <span class="prd-tile-art" aria-hidden="true">${mark(id)}</span>
       <span class="prd-tile-copy"><strong>${label}</strong><small>${subtitle}</small></span><span class="prd-tile-next" aria-hidden="true">${mark('next')}</span>
     </button>`).join('') + '</div>');
 }

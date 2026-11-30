@@ -44,9 +44,10 @@ function marketRow(stock) {
 function savingsPanel() {
   return `<div class="earnings"><span>Уже заработано</span><strong>+${usd.format(138.60)}</strong>
     <small><b>+${usd.format(24.50)}</b> за месяц</small>
-    <svg aria-hidden="true" viewBox="0 0 124 55" class="earnings-chart"><defs><linearGradient id="income-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a6d78e" stop-opacity=".35"/><stop offset="1" stop-color="#a6d78e" stop-opacity="0"/></linearGradient></defs>
-      <path d="M1 48C12 48 16 42 23 43S34 47 42 37 53 37 61 34 71 26 78 28 91 18 98 18 111 13 121 4V55H1Z" fill="url(#income-fill)"/>
-      <path d="M1 48C12 48 16 42 23 43S34 47 42 37 53 37 61 34 71 26 78 28 91 18 98 18 111 13 121 4" fill="none" stroke="#b4db9f" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <div class="earnings-chart" role="img" aria-label="Динамика демодохода за последние 7 дней">
+      <div class="earnings-bars" aria-hidden="true">${[33,40,47,45,63,74,89].map(height => `<i style="--bar-height:${height}%"></i>`).join('')}</div>
+      <span aria-hidden="true">7 дней</span>
+    </div></div>
     <div class="holdings-surface market-surface"><div class="holdings-heading"><h2>Акции и фонды</h2><span>За торговый день</span></div>
     <ul class="holdings-list">${market.map(marketRow).join('')}</ul><p class="market-caption">Nasdaq · ${market.every(stock => sessionDate(stock.asOf) === sessionDate(market[0].asOf)) ? sessionDate(market[0].asOf) : 'последняя доступная сессия'}</p></div>`;
 }

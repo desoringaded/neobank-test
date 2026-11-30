@@ -1,3 +1,4 @@
+import { enterContent, exitSheet, updateRows } from './motion.js';
 import { accounts, bank, bankTransaction, getAccount, observeBankStorage, persist as save, saveBank } from './bank-state.js';
 import { adjustCryptoCents, formatQuantity, installPaymentExpiry } from './asset-data.js';
 import { installCrypto } from './crypto.js';
@@ -274,7 +275,7 @@ function transferComplete(entry, animate) {
   const account = entry.to || (entry.amount > 0 ? entry.accountId || 'main' : null);
   const caption = account ? 'Зачислено' : entry.kind === 'payment' ? 'Место оплаты' : 'Получатель';
   const destination = account ? creditLabels[account] : entry.name;
-  const backdrop = entry.amount > 0 ? fundingBackdrop(entry.to || entry.accountId || 'main', 'topup') : '';
+  const backdrop = entry.kind === 'payment' ? '' : fundingBackdrop(entry.to || entry.from || entry.accountId || 'main', entry.amount > 0 ? 'topup' : 'transfer');
   return `${backdrop}<div class="transfer-result${animate ? ' result-first-visit' : ''}">
     <div class="result-art">${resultMark}</div>
     <div class="result-summary">
@@ -359,12 +360,14 @@ export function installBank() {
   const home=document.querySelector('.home-scroll');
   let route='', lastTrigger, unreadOnly = false;
   let sheetContext = null;
+  let closingAnimation;
   let openingSheet = false;
   let dates = { period:'all', start:'', end:'' };
   function updateDates(next, focus) {
     dates = next;
     history.replaceState({ ...history.state, dates, filter }, '');
-    draw();
+    updateRows(page, '.history-feed .entry-row', draw);
+    enterContent(page.querySelector('.history-date-range'), 0);
     page.querySelector(focus)?.focus({ preventScroll:true });
   }
   const cryptoSheetRoutes = new Set(['hub','recent','more','send','receive','pick','recipient','address','people','amount','review','networks','own','link','request','exchange','bridge','link-view','help','explorer']);
@@ -403,8 +406,7 @@ export function installBank() {
   }
   function mountSheet(markup) {
     page.innerHTML = `<section class="bank-flow-sheet"${openingSheet ? ' data-enter' : ''} role="dialog" aria-modal="true" aria-label="${route.startsWith('crypto') ? 'Криптовалютные операции' : 'Операции с продуктом'}">
-      <div class="bank-flow-grip"><button type="button" class="sheet-handle" data-flow-close aria-label="Свернуть"></button>
-      <button type="button" class="close" data-flow-close aria-label="Закрыть">${icon('close')}</button></div>${markup}</section>`;
+      <div class="bank-flow-grip"><button type="button" class="sheet-handle" data-flow-close aria-label="Закрыть шторку"></button></div>${markup}</section>`;
     if (sheetContext) page.prepend(sheetContext);
     openingSheet = false;
   }
@@ -502,8 +504,29 @@ export function installBank() {
   function sync() {
     const hash=location.hash.slice(1);
     const next=hash==='cards'?'products':hash==='card-5312'?'card/5312':/^(products|crypto|choose|replace|close|card|issue|review|issued|details|receipt|history|profile|notifications|transfer-complete)(\/|$)/.test(hash)?hash:'';
-    if(!next){if(route){page.hidden=true;sheetContext=null;page.classList.remove('bank-flow');screen.classList.remove('bank-open');dashboard.inert=screen.matches('[data-view="transfer"],[data-view="returning"]');lastTrigger?.focus({preventScroll:true});}route='';return;}
-    if(next===route)return;
+    if (!next) {
+      if (!route) return;
+      const shouldAnimate = !hash;
+      route = '';
+      dashboard.inert = screen.matches('[data-view="transfer"],[data-view="returning"]');
+      screen.classList.remove('bank-open');
+      page.inert = true;
+      lastTrigger?.focus({ preventScroll:true });
+      const finish = () => {
+        if (route) return;
+        page.hidden = true;
+        sheetContext = null;
+        page.classList.remove('bank-flow');
+      };
+      closingAnimation = shouldAnimate && exitSheet(page.querySelector('.bank-flow-sheet'));
+      if (closingAnimation) closingAnimation.finished.then(finish, () => {});
+      else finish();
+      return;
+    }
+    if (next === route) return;
+    closingAnimation?.cancel?.();
+    page.inert = false;
+    const backward = next.split('/').length < route.split('/').length;
     if(!route)lastTrigger=document.activeElement;
     if(next==='issue'&&route!=='review')chosen='rose';
     if (next === 'history' || next.startsWith('history/')) {
@@ -532,7 +555,10 @@ export function installBank() {
     } else if (!isSheet(next)) sheetContext = null;
     page.classList.toggle('bank-flow', isSheet(next));
     route=next;revealed=false;page.hidden=false;screen.classList.add('bank-open');dashboard.inert=true;
-    draw(); (page.querySelector('#profile-name') || page.querySelector('h1'))?.focus({preventScroll:true});
+    const enteringSheet = openingSheet;
+    draw();
+    if (!enteringSheet) enterContent(page.querySelector('.bank-scroll'), backward ? -1 : 1);
+    (page.querySelector('#profile-name') || page.querySelector('h1'))?.focus({preventScroll:true});
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-bank]');if(!b)return;

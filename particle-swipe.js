@@ -1,3 +1,5 @@
+import { accountScenes, scenePoster } from './funding-media.js';
+
 // The two stills come from the frames actually on screen. Under the travelling
 // edge the next scene is fully visible; only the loose fragments lose opacity.
 const canvas = () => document.createElement('canvas');
@@ -16,7 +18,7 @@ function drawCover(ctx, media, x, y, width, height) {
   ctx.drawImage(media, (mw - sw) / 2, (mh - sh) / 2, sw, sh, x, y, width, height);
 }
 
-function capture(scene, id, density, intro, gradient) {
+function capture(scene, id, density, intro, idle) {
   const width = scene.clientWidth, height = scene.clientHeight;
   if (!width || !height) return null;
   const still = canvas();
@@ -52,16 +54,8 @@ function capture(scene, id, density, intro, gradient) {
     }
     drawCover(ctx, current, 0, 0, width, height);
   } else if (scene.dataset.state === 'static') {
-    const flower = scene.querySelector('.bloom img');
-    if (!gradient.naturalWidth || !flower.naturalWidth) return null;
-    ctx.drawImage(gradient, 0, 0, 402, 752);
-    const box = flower.parentElement;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(box.offsetLeft, box.offsetTop, box.clientWidth, box.clientHeight);
-    ctx.clip();
-    ctx.drawImage(flower, box.offsetLeft + flower.offsetLeft, box.offsetTop + flower.offsetTop, flower.width, flower.height);
-    ctx.restore();
+    if (!idle.naturalWidth) return null;
+    drawCover(ctx, idle, 0, 0, width, height);
   } else if (intro.naturalWidth) {
     drawCover(ctx, intro, 0, 0, width, height);
   } else return null;
@@ -108,8 +102,8 @@ export function installParticleSwipe(scene, pages, reducedMotion) {
   surface.setAttribute('aria-hidden', 'true');
   scene.append(surface);
   const ctx = surface.getContext('2d', { alpha: false });
-  const intro = image('assets/scenes/intro-poster.webp');
-  const gradient = image('assets/gradient.png');
+  const intro = image(scenePoster(accountScenes.main.entrance));
+  const idle = image(scenePoster(accountScenes.main.idle));
   let pair, resting = 0, last = 0, version = 0;
 
   function end(value) {
@@ -122,7 +116,7 @@ export function installParticleSwipe(scene, pages, reducedMotion) {
     if (from === to || !ctx || reducedMotion.matches) return;
     const width = scene.clientWidth, height = scene.clientHeight;
     const density = Math.max(1, Math.min(1.5, window.devicePixelRatio || 1));
-    const still = value => capture(scene, pages[1 - value].id, density, intro, gradient);
+    const still = value => capture(scene, pages[1 - value].id, density, intro, idle);
     let outgoing;
     if (pair && !surface.hidden && from === last) {
       outgoing = canvas();

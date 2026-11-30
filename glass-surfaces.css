@@ -54,7 +54,7 @@
   -webkit-backdrop-filter:blur(12px) saturate(1.2); backdrop-filter:blur(12px) saturate(1.2);
   box-shadow:var(--glass-rim),0 7px 19px #0e081747;
 }
-.screen .prd-tile-art { opacity:.83; }
+
 .screen .prd-tile-copy { z-index:1; text-shadow:0 2px 6px #0b0716bb; }
 
 /* These cards sit below the main scene fade. Continue its light into the feed. */
@@ -66,6 +66,7 @@
   filter:blur(32px); opacity:.59; mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent);
 }
 [data-account="savings"] .account-overview { --overview-reflection:url('assets/scenes/savings.webp'); }
+[data-account="savings"] .account-overview::before { opacity:.49; }
 [data-account="crypto"] .account-overview { --overview-reflection:url('assets/scenes/crypto.webp'); }
 .screen .account-overview :is(.earnings,.holdings-surface) {
   background:var(--glass-panel); -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
@@ -74,6 +75,14 @@
 .screen .account-overview .featured-token {
   background:linear-gradient(137deg,#b7b9ff31,#31305435 82%); box-shadow:var(--glass-rim),0 7px 21px #10092566;
 }
+.featured-token .featured-token-heading { padding-bottom:7px; }
+.featured-token-heading > span { flex:1; }
+.featured-token .token-icon { box-shadow:0 6px 12px #0819234d; border-radius:50%; }
+.earnings-chart { bottom:20px; right:19px; width:111px; display:grid; gap:5px; }
+.earnings-bars { height:49px; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; align-items:end; }
+.earnings-bars i { height:var(--bar-height); border-radius:3px 3px 1px 1px; background:linear-gradient(180deg,#c8e9b5b3,#b2d49b20); }
+.earnings-bars i:last-child { background:linear-gradient(180deg,#d9f5c5,#a6d58d49); }
+.earnings-chart span { font-size:11px; color:#d5e8c8; text-align:right; }
 .screen .earnings small, .screen .holdings-heading > span { background:#ebffe717; box-shadow:inset 0 1px #fff2; }
 
 .history-date-menu { position:relative; }
@@ -107,9 +116,11 @@
 .history-feed .entry-row .monogram, .home-ledger .entry-row .monogram { box-shadow:inset 0 1px #ffffff20; }
 
 .screen.has-search-keyboard { --search-keyboard-height:230px; }
+.screen.has-search-keyboard:has(.search-keyboard[data-layout="decimal"]) { --search-keyboard-height:268px; }
+.screen.has-search-keyboard .bank-page:not(.bank-flow) .bank-scroll { padding-bottom:calc(var(--keyboard-inset) + 32px); }
 .search-keyboard {
   position:absolute; z-index:8; inset:auto 0 0;
-  height:var(--search-keyboard-height); padding:12px 10px 21px; display:grid; align-content:center; gap:6px;
+  height:230px; padding:12px 10px 21px; display:grid; align-content:center; gap:6px;
   color:#fff9fc; border-radius:23px 23px 0 0;
   background:radial-gradient(at 90% 0%,rgb(var(--glass-color) / 20%),transparent 75%),#1c1425eb;
   -webkit-backdrop-filter:var(--glass-frosted); backdrop-filter:var(--glass-frosted);
@@ -127,3 +138,31 @@
 .search-keyboard-tools button { max-width:none; font-size:13px; }
 .search-keyboard-tools .key-space { flex:3; }
 .search-keyboard-tools .key-done { flex:1.5; background:rgb(var(--glass-color) / 30%); }
+
+.search-keyboard[data-layout="decimal"] { height:268px; }
+.search-keyboard[data-layout="decimal"] .search-keys button { max-width:none; height:40px; font-size:22px; }
+.search-keyboard[data-layout="decimal"] .search-keyboard-tools button { font-size:14px; }
+
+/* Carets and glass highlights indicate input focus without a rectangular ring. */
+.screen :is(input,textarea,select):focus { outline:none; box-shadow:none; }
+.screen summary:focus,
+.screen :is(button,input,textarea,select,summary):focus-visible,
+.screen :is(.xe-select,.pay-hub .cx-search):focus-within { outline:none; }
+.screen input:not([readonly]), .screen textarea:not([readonly]) { caret-color:hsl(var(--glass-hue) 65% 82%); }
+.screen :is(.cx-search,.prd-field,.xe-text,.xe-select,.pay-field):focus-within {
+  background-color:rgb(var(--glass-color) / 8%);
+}
+.screen :is(button,summary):focus-visible { box-shadow:inset 0 0 0 999px rgb(var(--glass-color) / 9%), inset 0 -1px rgb(var(--glass-color) / 56%); }
+.screen .prd-field { border-radius:17px; overflow:hidden; padding:9px 13px 10px; }
+.screen .prd-field input { border-radius:0; background:transparent; min-height:40px; padding:8px 0 2px; }
+.screen .xe-amount input { min-width:1ch; max-width:76%; caret-color:#ddd0fc; }
+.screen .sheet .close[hidden] { display:none; }
+.bank-flow-sheet :is(.bank-heading,.cx-title,.prd-head) { padding-inline-end:0; }
+.screen :is(button,summary,label) { transition:background-color .2s ease, box-shadow .22s ease, color .2s ease, opacity .22s ease, scale .2s cubic-bezier(.22,1,.36,1); }
+@media (hover:hover) {
+  .screen :is(.holding-row,.cx-row,.prd-row,.pay-option,.history-period-options button):hover { background-color:rgb(var(--glass-color) / 9%); }
+}
+.screen button:not(.sheet-handle):not(.account-switch):not(.qr-reticle):active { scale:.982; }
+.history-period-options, .account-options:not([hidden]) { animation:glass-sheet-in .2s cubic-bezier(.22,1,.36,1); }
+
+.screen .overlay:not(.qr-overlay), .bank-flow-sheet { transition:bottom .2s cubic-bezier(.22,1,.36,1); }

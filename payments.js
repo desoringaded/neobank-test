@@ -1,3 +1,4 @@
+import { enterContent, updateRows } from './motion.js';
 import { glyph } from './crypto-ui.js';
 import { bank, getAccount, recordMovement, activeCards, selectedCard, recipients, masked } from './bank.js';
 
@@ -76,7 +77,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
   function back() {
     if (!draft || !trail.length) return false;
     step = trail.pop();
-    render();
+    render(-1);
     return true;
   }
   function peers() {
@@ -211,7 +212,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
       item('Комиссия', displayAmount(0, draft.currency)) + '</div><small class="pay-error" id="pay-error" role="status"></small>' +
       primary(draft.kind === 'transfer' ? 'Подтвердить перевод' : 'Подтвердить пополнение');
   }
-  function render() {
+  function render(direction = 1) {
     let body;
     const outgoing = draft.kind === 'transfer';
     const headings = {
@@ -239,6 +240,7 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     title.textContent = headings[step];
     backButton.hidden = !trail.length;
     content.innerHTML = '<form class="pay-flow" data-pay-step="' + step + '" novalidate>' + body + '</form>';
+    enterContent(content.firstElementChild, direction);
     const sheet = overlay.querySelector('.sheet');
     if (sheet) sheet.scrollTop = 0;
     if (step === 'amount') {
@@ -348,7 +350,10 @@ export function createPayments({ content, title, overlay, complete, dismiss }) {
     input.removeAttribute('aria-invalid');
     const error = content.querySelector('#pay-error');
     if (error) error.textContent = '';
-    if (input.name === 'recipient-query') content.querySelector('[data-pay-recent]').innerHTML = recent(input.value);
+    if (input.name === 'recipient-query') {
+      const results = content.querySelector('[data-pay-recent]');
+      updateRows(results, '.cx-row', () => { results.innerHTML = recent(input.value); });
+    }
     if (input.name === 'amount') {
       draft.amount = input.value;
       sizeAmount(input);

@@ -1,3 +1,4 @@
+import { enterContent } from './motion.js';
 import { bank, getAccount } from './bank-state.js';
 import { getAssets, getAsset, getNetworkBalance, recordAssetOperation, resolvePaymentLink } from './asset-data.js';
 import { esc, glyph, heading, line, fmt, tokenMark } from './crypto-ui.js';
@@ -216,7 +217,9 @@ export function createExtraFlows({page, go}) {
   let locked = false;
   function paint() {
     const host = page.querySelector('[data-xe]');
-    if (host) host.outerHTML = render(location.hash.slice(1).split('/').slice(1));
+    if (!host) return;
+    host.outerHTML = render(location.hash.slice(1).split('/').slice(1));
+    enterContent(page.querySelector('[data-xe]'));
   }
   function feedback(message) {
     const error = page.querySelector('[data-xe-error]');

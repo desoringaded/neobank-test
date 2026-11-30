@@ -1,14 +1,13 @@
+import { accountScenes, scenePoster, sceneVideo } from './funding-media.js';
 import { tokenIcon } from './token-icon.js';
 import { getAssets } from './asset-data.js';
 import { renderAccountOverview } from './account-overview.js';
 import { installParticleSwipe } from './particle-swipe.js';
 import { getAccount, renderAccountLedger } from './bank.js';
 
-// The posters remain available during video loading and with reduced motion.
-// Add the matching loop URL to a scene's video field when its animation is ready.
 const pages = [
   {
-    id: 'savings', poster: 'assets/scenes/savings.webp', video: null,
+    id: 'savings', idle: accountScenes.savings.idle,
     actions: [['Пополнить', 'plus'], ['Снять', 'transfer-up']]
   },
   {
@@ -16,7 +15,7 @@ const pages = [
     actions: [['Пополнить', 'plus'], ['Перевести', 'transfer'], ['QR', 'qr']]
   },
   {
-    id: 'crypto', poster: 'assets/scenes/crypto.webp', video: null,
+    id: 'crypto', idle: accountScenes.crypto.idle,
     actions: [['Получить', 'transfer-down'], ['Перевести', 'transfer-up'], ['Обменять', 'exchange']]
   }
 ];
@@ -68,7 +67,7 @@ function prepareActions(actions) {
 function addMedia(scene) {
   const players = new Map();
   for (const page of pages) {
-    if (!page.poster) continue;
+    if (!page.idle) continue;
     const frame = document.createElement('div');
     frame.className = 'account-media';
     frame.dataset.accountMedia = page.id;
@@ -77,21 +76,20 @@ function addMedia(scene) {
     image.width = 941;
     image.height = 1672;
     image.decoding = 'async';
-    image.src = page.poster;
+    image.src = scenePoster(page.idle);
     frame.append(image);
-    if (page.video) {
-      const video = document.createElement('video');
-      video.preload = 'none';
-      video.loop = true;
-      video.muted = true;
-      video.playsInline = true;
-      video.poster = page.poster;
-      video.src = page.video;
-      video.addEventListener('playing', () => { video.dataset.playing = ''; });
-      video.addEventListener('error', () => { delete video.dataset.playing; });
-      frame.append(video);
-      players.set(page.id, video);
-    }
+    const video = document.createElement('video');
+    video.preload = 'none';
+    video.loop = true;
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.poster = image.src;
+    video.src = sceneVideo(page.idle);
+    video.addEventListener('playing', () => { video.dataset.playing = ''; });
+    video.addEventListener('error', () => { delete video.dataset.playing; });
+    frame.append(video);
+    players.set(page.id, video);
     scene.append(frame);
   }
   return players;
@@ -169,9 +167,9 @@ export function installAccounts(onAccountChange = () => {}) {
     const currency = balance.querySelector('.currency');
     if (current.id === 'crypto') currency.innerHTML = tokenIcon('USDT');
     else currency.textContent = unit;
-    const length = amount.length + unit.length;
-    balance.classList.toggle('wide', length > 11);
-    balance.classList.toggle('long', length > 15);
+    const availableWidth = current.id === 'crypto' ? 180 : 204;
+    const scaleLength = amount.replace(/[\s.,]/g, '').length * .7 + (amount.match(/[\s.,]/g)?.length || 0) * .3;
+    balance.style.setProperty('--balance-size', Math.min(32.768, availableWidth / (scaleLength + .85)) + 'px');
     switcher.setAttribute('aria-label', current.label + ', ' + amount + ' ' + unit + '. Выбрать счёт');
     for (const button of options.querySelectorAll('[data-select-account]')) {
       const option = getAccount(button.dataset.selectAccount);

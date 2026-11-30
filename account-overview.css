@@ -93,7 +93,6 @@ svg.token-icon { fill: none; stroke: none; flex: none; }
 .holding-row small.loss { background:#ff8c990f; }
 .featured-token { position:relative; isolation:isolate; display:grid; width:100%; gap:3px; border-radius:19px; padding:14px 15px; text-align:left; overflow:hidden;
   background:linear-gradient(120deg,#304858,#20243c 72%); box-shadow:inset 0 1px #b8e4ed42,inset 0 -1px #b3b0fc17; }
-.featured-token::before { content:''; position:absolute; inset:0 0 0 44%; z-index:-1; background:url('assets/scenes/crypto.webp') center 43%/cover; opacity:.87; mask-image:linear-gradient(90deg,transparent,#000 54%); }
 .featured-token-heading { display:flex; gap:9px; align-items:center; }
 .featured-token-heading > span { display:grid; gap:1px; }
 .featured-token-heading .token-icon { width:33px; height:33px; }

@@ -1,3 +1,4 @@
+import { enterContent } from './motion.js';
 import { recordMovement } from './bank.js';
 
 // The share image contains the same public URL as Web Share.
@@ -56,6 +57,7 @@ export function createQr({ content, title, overlay, complete }) {
 
   function showTab(next, focusTab = false) {
     if (mode === next) return;
+    const changingTabs = Boolean(mode);
     clearTimeout(timer);
     mode = next;
     recognized = false;
@@ -65,6 +67,7 @@ export function createQr({ content, title, overlay, complete }) {
       <button type="button" id="qr-scan-tab" role="tab" aria-selected="${isScan}" aria-controls="qr-panel" tabindex="${isScan ? 0 : -1}" data-qr-tab="scan">Сканировать</button>
       <button type="button" id="qr-share-tab" role="tab" aria-selected="${!isScan}" aria-controls="qr-panel" tabindex="${isScan ? -1 : 0}" data-qr-tab="share">Поделиться</button>
     </div><div class="qr-panel" role="tabpanel" id="qr-panel" aria-labelledby="qr-${mode}-tab">${isScan ? scan() : share()}</div>`;
+    if (changingTabs) enterContent(content.querySelector('.qr-panel'), isScan ? -1 : 1);
     if (focusTab) content.querySelector('[aria-selected=true]').focus({ preventScroll: true });
     if (isScan) timer = setTimeout(recognize, 2300);
   }

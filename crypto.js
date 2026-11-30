@@ -1,3 +1,4 @@
+import { enterContent, updateRows } from './motion.js';
 import { bank } from './bank-state.js';
 import { getAssets, getAsset, getNetworkBalance, recordAssetOperation } from './asset-data.js';
 import { esc, fmt, usd, glyph, heading, line, primary, tokenMark } from './crypto-ui.js';
@@ -59,7 +60,9 @@ export function installCrypto({page, go, back, receiptView}) {
     if (scroll) {
       const top = scroll.scrollTop;
       scroll.outerHTML = render(route, true);
-      (page.querySelector('.bank-flow-sheet > .bank-scroll') || page.querySelector('.bank-scroll')).scrollTop = top;
+      const updated = page.querySelector('.bank-flow-sheet > .bank-scroll') || page.querySelector('.bank-scroll');
+      updated.scrollTop = top;
+      enterContent(updated);
     }
   };
   function begin(kind,ticker,patch={}) {
@@ -207,7 +210,8 @@ export function installCrypto({page, go, back, receiptView}) {
   function resultPage(e) {
     if(!e) return missing();
     const f=entryFacts(e), title=f.incoming?'Пополнение выполнено':e.kind==='exchange'?'Обмен выполнен':'Перевод выполнен';
-    return '<div class="cx-result">'+fundingBackdrop('crypto',f.incoming?'topup':'transfer')+
+    const sceneAccount = e.kind === 'own' ? e.to || e.from || 'crypto' : 'crypto';
+    return '<div class="cx-result">'+fundingBackdrop(sceneAccount,f.incoming?'topup':'transfer')+
       '<div class="cx-result-inner"><div class="cx-success">'+glyph('check')+'</div><h1 tabindex="-1">'+esc(title)+'</h1><strong>'+esc(e.kind==='own'&&e.from!=='crypto'?usd(f.qty):display(f.qty,f.ticker))+'</strong><p>'+esc(e.meta?.recipient||e.name)+'</p></div>'+
       '<div class="cx-result-actions">'+bt('Детали операции',goto('operation/'+e.id),'cx-primary')+bt('К счёту',act('home'),'cx-secondary')+'</div></div>';
   }
@@ -305,15 +309,17 @@ export function installCrypto({page, go, back, receiptView}) {
     if(history.state?.gardenBank && lastActive) { returning={route:lastActive,patch};back(); }
     else { Object.assign(draft,patch);nav((draft.kind==='receive'?'address':'recipient')+'/'+draft.ticker); }
   }
-  function searchUpdated(input, key, value) {
+  function searchUpdated(key, value) {
     filter=value;
     const container=page.querySelector('[data-cx-list]');
-    if(container) container.innerHTML=key==='hub'?recentRows(value,flow==='recent'):key==='tokens'?tokenRows(value):personRows(value);
+    if (container) updateRows(container, '.cx-row', () => {
+      container.innerHTML = key==='hub' ? recentRows(value,flow==='recent') : key==='tokens' ? tokenRows(value) : personRows(value);
+    });
   }
   page.addEventListener('input',event=>{
     const el=event.target, key=el.dataset.cxField;
     if(!key) return;
-    if(['hub','tokens','people'].includes(key)) return searchUpdated(el,key,el.value);
+    if(['hub','tokens','people'].includes(key)) return searchUpdated(key,el.value);
     if(key==='address') {setDraft({address:el.value.trim(), recipient:''});validRecipient();hint('');}
     if(key==='comment') setDraft({comment:el.value});
     if(key==='amount') {setDraft({amount:el.value});syncAmount();}

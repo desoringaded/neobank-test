@@ -1,3 +1,4 @@
+import { accountScenes, scenePoster } from './funding-media.js';
 import { createDisplacementFilter, lensOffset } from './lens.js';
 import { installDockGlass } from './dock-glass.js';
 
@@ -29,10 +30,9 @@ function sceneSampler(screen, scene, onLoad) {
   const sample = document.createElement('canvas');
   const context = sample.getContext('2d', { alpha: false, willReadFrequently: true });
   if (!context) return null;
-  const gradient = loadImage('assets/gradient.png', onLoad);
-  const intro = loadImage('assets/scenes/intro-poster.webp', onLoad);
+  const idle = loadImage(scenePoster(accountScenes.main.idle), onLoad);
+  const intro = loadImage(scenePoster(accountScenes.main.entrance), onLoad);
   const poster = scene.querySelector('.poster');
-  const bloom = poster.querySelector('.bloom img');
   const introPoster = scene.querySelector('.intro-poster');
   const mediaFrames = [...scene.querySelectorAll('.account-media')];
   const transition = scene.querySelector('.particle-swipe');
@@ -54,8 +54,7 @@ function sceneSampler(screen, scene, onLoad) {
       if (drawable(previous)) add(previous, rectInScreen(previous, bounds, scale), 1, true);
       add(current, rectInScreen(current, bounds, scale), previous ? Number(getComputedStyle(current).opacity) : 1, true);
     } else if (scene.dataset.state === 'static') {
-      add(gradient, { ...rectInScreen(poster, bounds, scale), height: 752 });
-      add(bloom, rectInScreen(bloom, bounds, scale));
+      add(idle, rectInScreen(poster, bounds, scale), 1, true);
     } else {
       add(intro, rectInScreen(introPoster, bounds, scale), 1, true);
     }
@@ -64,9 +63,13 @@ function sceneSampler(screen, scene, onLoad) {
       const alpha = Number(getComputedStyle(frame).opacity);
       if (alpha <= 0) continue;
       const frameBox = rectInScreen(frame, bounds, scale);
-      const media = frame.querySelector('video[data-playing]') || frame.querySelector('img');
-      const box = rectInScreen(media, bounds, scale);
-      add(media, box, alpha, false, Math.max(0, box.y - frameBox.y), frameBox.y + frameBox.height);
+      const video = frame.querySelector('video[data-playing]');
+      const image = frame.querySelector('img');
+      const blend = video ? Number(getComputedStyle(video).opacity) : 0;
+      const box = rectInScreen(image, bounds, scale);
+      const reflected = Math.max(0, box.y - frameBox.y);
+      if (blend < 1) add(image, box, alpha, false, reflected, frameBox.y + frameBox.height);
+      if (blend > 0) add(video, box, alpha * blend, false, reflected, frameBox.y + frameBox.height);
     }
     if (transition && !transition.hidden) {
       layers.length = 0;

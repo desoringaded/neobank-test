@@ -72,6 +72,7 @@ export class SceneController extends EventTarget {
     this.#states = states;
     this.#initial = initial;
     this.#route = route;
+    this.#reducedMotion.addEventListener('change', () => this.#advance());
 
     for (const state of Object.values(states)) {
       if (!state.src || this.#players.has(state.src)) continue;
@@ -84,8 +85,9 @@ export class SceneController extends EventTarget {
         if (video === this.#player) this.#advance();
       });
       video.addEventListener('timeupdate', () => {
-        if (video !== this.#player || this.#unavailable) return;
-        const view = this.#viewAt(this.#states[this.#state], video);
+        const state = this.#states[this.#state];
+        if (video !== this.#player || this.#unavailable || !state) return;
+        const view = this.#viewAt(state, video);
         if (view !== this.#view) this.#publish(this.#state, view);
       });
       video.addEventListener('error', () => {
@@ -114,7 +116,7 @@ export class SceneController extends EventTarget {
   setRoute(route) {
     if (route === this.#route) return;
     this.#route = route;
-    if (this.#unavailable) {
+    if (this.#unavailable || this.#reducedMotion.matches) {
       this.#publish('static', route);
       return;
     }
@@ -130,10 +132,17 @@ export class SceneController extends EventTarget {
   }
 
   async #advance() {
+    if (this.#reducedMotion.matches) {
+      this.#request?.abort();
+      this.#player?.pause();
+      this.#publish('static', this.#route);
+      return;
+    }
     if (this.#running || this.#unavailable || !this.#active) return;
+    if (this.#state === 'static') this.#state = null;
     this.#running = true;
     try {
-      while (this.#active && !this.#unavailable && (this.#pendingState = this.#next())) {
+      while (this.#active && !this.#reducedMotion.matches && !this.#unavailable && (this.#pendingState = this.#next())) {
         this.#request = new AbortController();
         try {
           await this.#enter(this.#pendingState, this.#request.signal);
@@ -161,7 +170,7 @@ export class SceneController extends EventTarget {
     const { video: incoming, ready } = this.#players.get(state.src);
     const outgoing = this.#player;
     const previous = this.#states[this.#state];
-    const reversing = outgoing && previous.reverseTo === name;
+    const reversing = outgoing && previous?.reverseTo === name;
 
     let start = state.startFrom?.[this.#state] ?? 0;
     if (reversing) {
@@ -232,7 +241,7 @@ export class SceneController extends EventTarget {
   }
 
   #play(video) {
-    if (!this.#active) return;
+    if (!this.#active || this.#reducedMotion.matches) return;
     video.play().catch(error => {
       if (this.#player === video && error.name !== 'AbortError') this.#fallback(error);
     });

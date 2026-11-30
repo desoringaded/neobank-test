@@ -97,10 +97,12 @@
 .cx-address-info { display: flex; flex-direction: column; gap: 6px; }
 .cx-address-info strong { font-size: 15px; overflow-wrap: anywhere; }
 .cx-card > .cx-row:only-child { min-height: 40px; padding: 0; }
-.cx-asset-art { display: grid; place-items: center; height: 175px; flex: none; isolation: isolate; position: relative; overflow: hidden; border-radius: 30px; }
-.cx-asset-art::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg,#101017,transparent 45%,#16141e),url('assets/scenes/crypto.webp') center 44% / cover; opacity: .87; }
-.cx-asset-art > div { align-self: end; padding: 0 5px 3px; }
-.cx-asset-art .cx-token { width: 42px; height: 42px; box-shadow: 0 6px 22px #08080ca0; }
+.cx-asset-art {
+  display:grid; place-items:center; height:132px; flex:none; position:relative;
+  border-radius:27px; background:radial-gradient(ellipse at 50% 25%,#8c85b746,transparent 71%),linear-gradient(145deg,#322d47,#191825);
+  box-shadow:inset 0 1px #e6deff43,inset 0 -1px #b19cf516;
+}
+.cx-asset-art .cx-token { width:63px; height:63px; box-shadow:0 10px 24px #08080ca0,0 0 0 7px #d4cbfa17; }
 .cx-actions { display: flex; align-items: start; justify-content: space-around; gap: 5px; margin: 0 0 23px; }
 .cx-actions button { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; }
 .cx-actions i { display: grid; place-items: center; width: 43px; height: 43px; background: #34303e; border-radius: 50%; }

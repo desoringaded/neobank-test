@@ -112,7 +112,7 @@
 .prd-catalog { gap:11px; }
 .prd-tile {
   --catalog-color:#442638; --catalog-text:#f9dce9;
-  position:relative; isolation:isolate; display:flex; align-items:center; gap:10px; min-height:104px; padding:17px 15px 17px 18px; overflow:hidden; text-align:left;
+  position:relative; isolation:isolate; display:flex; align-items:center; gap:12px; min-height:87px; padding:14px; overflow:hidden; text-align:left;
   border-radius:23px; background:linear-gradient(120deg,var(--catalog-color),#201925 76%);
   box-shadow:inset 0 1px #ffeaff24,inset 0 -1px #e8cbf015,0 6px 16px #0003;
 }
@@ -122,16 +122,14 @@
 .prd-tile-copy { z-index:1; max-width:76%; gap:5px; }
 .prd-tile-copy strong { font-size:22px; font-weight:550; letter-spacing:-.7px; line-height:1.12; }
 .prd-tile-copy small { color:var(--catalog-text); font-size:13px; line-height:1.35; }
-.prd-tile-art { position:absolute; z-index:-1; inset:0 0 0 43%; display:block; }
-.prd-tile-savings .prd-tile-art, .prd-tile-wallet .prd-tile-art { mask-image:linear-gradient(90deg,transparent,#000 48%); }
-.prd-tile-savings .prd-tile-art { background:url('assets/scenes/savings.webp') center 48% / 105% auto; }
-.prd-tile-wallet .prd-tile-art { background:url('assets/scenes/crypto.webp') center 44% / 105% auto; }
-.prd-tile-stake .prd-tile-art { background:radial-gradient(ellipse at 62%,#7dc5c24d,transparent 60%); }
-.prd-tile-stake .prd-tile-art::before { content:''; position:absolute; right:46px; top:20px; width:73px; height:73px; background:url('assets/tether.webp') center/contain no-repeat; }
-.prd-tile-card .prd-tile-art i { position:absolute; transform:rotate(12deg) translate(3px,-3px); right:47px; top:24px; width:89px; height:55px; border:0; border-radius:9px;
-  background:repeating-linear-gradient(145deg,#51344b,#ad8ba2 29%,#64465b 47%,#312030 78%); box-shadow:inset 0 1px #f8d1e6bc,0 6px 13px #100a17a3; }
-.prd-tile-card .prd-tile-art i+i { transform:rotate(-12deg) translate(-4px,4px); right:36px; top:25px; background:linear-gradient(147deg,#e2a8c9,#7a4c68 46%,#432a40 56%,#ac6b87); }
-.prd-tile-card .prd-tile-art i+i::before { content:""; position:absolute; border-radius:2px; top:15px; left:12px; width:12px; height:8px; background:#ead6e5bb; }
+.prd-tile-art {
+  display:grid; place-items:center; flex:none; width:53px; height:53px; border-radius:17px;
+  color:var(--catalog-text); background:linear-gradient(145deg,#fff3,transparent 70%),color-mix(in srgb,var(--catalog-color) 66%,#151019);
+  box-shadow:inset 0 1px #fff3,0 5px 13px #09070e68;
+}
+.prd .prd-tile-art .prd-icon { width:27px; height:27px; }
+.prd-tile-copy { max-width:unset; min-width:0; }
+.prd-tile-copy strong { font-size:20px; }
 .prd-tile-next { display:grid; place-items:center; width:31px; height:31px; margin-left:auto; flex:none; border-radius:50%; background:#170d1d6b; backdrop-filter:blur(8px); }
 .prd-tile-next .prd-icon { width:16px; height:16px; }
 .prd-choices .prd-option { box-shadow:inset 0 1px #ffffff1a; background:linear-gradient(130deg,#ffffff13,#ffffff08); }

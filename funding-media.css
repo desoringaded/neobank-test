@@ -1,0 +1,23 @@
+.scene[data-state="static"] > video { opacity:0; animation:none; }
+.account-media[data-account-media="savings"]::before {
+  background-image:url('assets/scenes/green-terrarium-idle.webp');
+}
+.scene .account-media video { transition:opacity .42s ease; }
+@media (prefers-reduced-motion:reduce) {
+  .scene .account-media video { opacity:0!important; }
+}
+
+.funding-backdrop[data-funding-unavailable] { background-image:var(--funding-still); }
+.funding-backdrop video { opacity:0; transition:opacity .45s ease; }
+.funding-backdrop[data-funding-playing]:not([data-funding-unavailable]) video { opacity:1; }
+.funding-backdrop::after {
+  background:linear-gradient(180deg,#0d09131a,#090a1236 32%,#0a0a13c6 73%,#0c0b10 96%);
+}
+.cx-result:has(.funding-backdrop) .cx-result-inner {
+  justify-content:flex-end;
+  padding-top:clamp(90px,31vh,270px);
+}
+@media (prefers-reduced-motion:reduce) {
+  .funding-backdrop { background-image:var(--funding-still); }
+  .funding-backdrop video { display:none; }
+}

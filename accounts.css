@@ -36,19 +36,17 @@
 .account-balance {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: center;
   gap: 6px;
-  min-width: 180px;
+  min-width: 0;
   max-width: 100%;
   white-space: nowrap;
-  font-size: 32.768px;
+  font-size: var(--balance-size, 32.768px);
   font-weight: 600;
   letter-spacing: -.65px;
   line-height: 39px;
   font-variant-numeric: tabular-nums;
 }
-.account-balance.wide { min-width: 0; font-size: 26px; }
-.account-balance.long { font-size: 21px; letter-spacing: -.8px; }
 .account-options {
   position: absolute;
   z-index: 6;
@@ -82,7 +80,7 @@
   height: 30px;
   flex: none;
   border-radius: 50%;
-  background: #311627 url('assets/scenes/intro-poster.webp') center / cover;
+  background: #311627 url('assets/scenes/burgundy-idle.webp') center / cover;
 }
 .account-options [data-select-account="savings"]::before { background-image: url('assets/scenes/savings.webp'); }
 .account-options [data-select-account="crypto"]::before { background-image: url('assets/scenes/crypto.webp'); }
