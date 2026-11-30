@@ -94,7 +94,7 @@ export function installGlass(screen) {
     context.clearRect(0, 0, canvas.width, canvas.height);
     const current = scene.querySelector('.scene-current');
     const dashboardOpacity = Number(getComputedStyle(dashboard).opacity);
-    if (!current || current.readyState < 2 || dashboardOpacity < .002) {
+    if (screen.classList.contains('bank-open') || screen.classList.contains('home-scrolled') || !current || current.readyState < 2 || dashboardOpacity < .002) {
       delete screen.dataset.optics;
       return;
     }

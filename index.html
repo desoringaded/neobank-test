@@ -10,6 +10,7 @@
   <link rel="preload" as="font" type="font/ttf" href="assets/onest.ttf" crossorigin>
   <link rel="preload" as="image" href="assets/scenes/intro-poster.webp">
   <link rel="stylesheet" href="garden.css">
+  <link rel="stylesheet" href="bank.css">
 </head>
 <body>
   <svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -34,6 +35,7 @@
         </div>
         <div class="status" aria-hidden="true"><b>9:41</b><span><img src="assets/cellular.svg" alt=""><img src="assets/wifi.svg" alt=""><img src="assets/battery.svg" alt=""></span></div>
         <div class="dashboard">
+          <div class="home-scroll"><div class="home-content">
           <header>
             <button class="glass orb profile" type="button" data-open="profile" aria-label="Профиль"><svg><use href="#profile"/></svg></button>
             <button class="glass account" type="button" data-open="cards" aria-label="Карта с номером, оканчивающимся на 5312"><span>**** 5312</span><img src="assets/caret.svg" alt=""></button>
@@ -45,15 +47,21 @@
             <button type="button" data-open="transfer"><span class="glass orb"><img src="assets/transfer.svg" alt=""></span><span>Перевести</span></button>
             <button type="button" data-open="qr"><span class="glass orb"><svg><use href="#qr"/></svg></span><span>QR</span></button>
           </div>
+          <section class="home-ledger" aria-label="Последние переводы">
+            <div class="ledger-title"><h2>Переводы</h2><button type="button" data-bank="history">Все операции ›</button></div>
+            <div id="home-rows"></div>
+          </section>
           <button class="offer" type="button" data-open="staking">
             <img class="coin" src="assets/tether.webp" alt=""><span class="offer-copy"><strong>Стейкинг USDT до 18%</strong><small>Откройте счет прямо сейчас</small></span><svg class="accent"><use href="#arrow"/></svg>
           </button>
+          </div></div>
           <nav class="glass dock" aria-label="Навигация">
             <button type="button" data-open="home" aria-current="page"><svg><use href="#home"/></svg><span>Главная</span></button>
             <button type="button" data-open="cards"><svg><use href="#cards"/></svg><span>Карты</span></button>
             <button type="button" data-open="history"><svg><use href="#history"/></svg><span>История</span></button>
           </nav>
         </div>
+        <section class="bank-page" hidden aria-label="Банк Garden"></section>
         <div class="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
           <div class="sheet-head"><h2 id="sheet-title"></h2><button class="close" type="button" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div><div id="sheet-content"></div>
         </section></div>

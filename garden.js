@@ -1,4 +1,5 @@
 import { SceneController } from './scene.js';
+import { bank, installBank, recordOperation, recipients } from './bank.js';
 import { installGlass } from './glass.js';
 
 const clip = name => 'assets/scenes/' + name + '.mp4';
@@ -43,18 +44,30 @@ const dashboard = document.querySelector('.dashboard');
 const content = document.querySelector('#sheet-content');
 const title = document.querySelector('#sheet-title');
 const closeButton = document.querySelector('.close');
-const balance = document.querySelector('#balance');
 const transferButton = document.querySelector('[data-open=transfer]');
 const titles = { cards: 'Карта GARDEN', profile: 'Профиль', notifications: 'Уведомления', topup: 'Пополнить', transfer: 'Перевести', qr: 'QR карты', staking: 'Стейкинг USDT', history: 'История' };
-const transactions = [];
-let cents = 1200032;
+let draftTransfer;
+const openBank = installBank();
 let opener;
 let panel;
 const money = value => (value / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const row = (label, value) => '<div class="row"><span>' + label + '</span><strong>' + value + '</strong></div>';
 
+function sourceCardField() {
+  const available = bank.cards.filter(card => !card.frozen);
+  if (available.length === 1) {
+    return '<input type="hidden" name="source" value="' + available[0].id + '"><p>С карты •• ' + available[0].id + '</p>';
+  }
+  return '<label for="source">С карты</label><select id="source" name="source">' +
+    available.map(card => '<option value="' + card.id + '">Garden •• ' + card.id + '</option>').join('') + '</select>';
+}
+
 function showPanel(key, trigger) {
-  if (key === 'home') return;
+  if (key === 'home') { document.querySelector('.home-scroll').scrollTo({top:0,behavior:'smooth'}); return; }
+  if (key === 'cards' || key === 'history') {
+    openBank(trigger.classList.contains('account') ? 'card/5312' : key);
+    return;
+  }
   panel = key;
   const isTransfer = key === 'transfer';
   overlay.classList.toggle('transfer-overlay', isTransfer);
@@ -65,17 +78,11 @@ function showPanel(key, trigger) {
   title.textContent = titles[key];
   let html;
   switch (key) {
-    case 'cards':
-      html = '<div class="card-preview"><small>GARDEN</small><strong>•••• 5312</strong></div>' + row('Баланс', money(cents) + ' $');
-      break;
     case 'profile':
       html = row('Профиль', 'Демонстрационный') + row('Основная карта', '•••• 5312');
       break;
     case 'notifications':
       html = '<p>Пока нет новых уведомлений.</p>';
-      break;
-    case 'history':
-      html = transactions.length ? transactions.map(entry => row(titles[entry.kind], (entry.kind === 'topup' ? '+' : '−') + money(entry.amount) + ' $')).join('') : '<p>Операций пока нет.</p>';
       break;
     case 'qr':
       html = '<img class="qr-image" src="assets/card-qr.svg" alt="QR-код со ссылкой на демо-карту GARDEN"><p>Отсканируйте код, чтобы открыть демо-карту GARDEN.</p>';
@@ -84,8 +91,13 @@ function showPanel(key, trigger) {
       html = row('Актив', 'USDT') + row('Ставка в макете', 'до 18%') + '<p>Предпросмотр предложения. Открытие счёта появится в следующей версии.</p>';
       break;
     default:
-      html = '<form><label for="amount">Сумма в долларах</label><input id="amount" name="amount" type="text" inputmode="decimal" maxlength="12" required placeholder="0,00" autocomplete="off">' +
-        '<p>' + (key === 'topup' ? 'Демо-пополнение карты •••• 5312.' : 'Демо-перевод с карты •••• 5312 на тестовый счёт.') + '</p><button class="primary">' + titles[key] + '</button></form>';
+      draftTransfer = null;
+      if (isTransfer && bank.cards.every(card => card.frozen)) {
+        html = '<p>Все карты заморожены. Чтобы сделать перевод, разморозьте карту в разделе «Карты».</p>';
+        break;
+      }
+      html = '<form>' + (isTransfer ? '<label for="recipient">Получатель</label><select id="recipient" name="recipient">'+recipients.map(name=>'<option>'+name+'</option>').join('')+'</select>' : '') + '<label for="amount">Сумма в долларах</label><input id="amount" name="amount" type="text" inputmode="decimal" maxlength="12" required placeholder="0,00" autocomplete="off">' +
+        (isTransfer ? sourceCardField() : '<p>Демо-пополнение карты •••• 5312.</p>') + '<button class="primary">' + (isTransfer?'Продолжить':titles[key]) + '</button></form>';
   }
   content.innerHTML = html;
   overlay.hidden = false;
@@ -180,6 +192,7 @@ function dismiss() {
 }
 document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
   if (button === transferButton) {
+    document.querySelector('.home-scroll').scrollTop = 0;
     if (sceneRoute() !== 'transfer') {
       history.pushState({ gardenTransfer: true }, '', '#transfer');
       syncRoute();
@@ -197,7 +210,7 @@ document.addEventListener('keydown', event => {
   }
   if (overlay.hidden || overlay.inert) return;
   if (event.key !== 'Tab') return;
-  const controls = [...overlay.querySelectorAll('button, input')];
+  const controls = [...overlay.querySelectorAll('button, input, select')];
   const first = controls[0], last = controls.at(-1);
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
@@ -205,19 +218,34 @@ document.addEventListener('keydown', event => {
 content.addEventListener('input', event => event.target.setCustomValidity(''));
 content.addEventListener('submit', event => {
   event.preventDefault();
+  if (panel !== 'transfer' && panel !== 'topup') return;
+  if (panel === 'transfer' && draftTransfer) {
+    if(draftTransfer.amount > bank.balance || !bank.cards.some(c => c.id === draftTransfer.cardId && !c.frozen)) { showPanel('transfer',transferButton); return; }
+    recordOperation('transfer', draftTransfer.amount, draftTransfer.recipient, draftTransfer.cardId);
+    title.textContent='Перевод выполнен';
+    content.innerHTML=row('Получатель',draftTransfer.recipient)+row('Сумма',money(draftTransfer.amount)+' $')+'<button type="button" class="primary" data-finish>Готово</button>';
+    draftTransfer=null; content.querySelector('[data-finish]').addEventListener('click',dismiss);closeButton.focus();return;
+  }
   const input = event.target.elements.amount;
   const value = input.value.trim().replace(',', '.');
   const amount = Math.round(Number(value) * 100);
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(value) || amount <= 0 || (panel === 'transfer' && amount > cents)) {
-    input.setCustomValidity(panel === 'transfer' && amount > cents ? 'Недостаточно средств' : 'Введите положительную сумму с точностью до цента');
+  if (!/^\d{1,9}(\.\d{1,2})?$/.test(value) || amount <= 0 || (panel === 'transfer' && amount > bank.balance)) {
+    input.setCustomValidity(panel === 'transfer' && amount > bank.balance ? 'Недостаточно средств' : 'Введите положительную сумму с точностью до цента');
     input.reportValidity();
     return;
   }
-  cents += panel === 'topup' ? amount : -amount;
-  transactions.unshift({ kind: panel, amount });
-  balance.textContent = money(cents);
+  if(panel==='transfer'){
+    const recipient=event.target.elements.recipient.value;
+    if(!recipients.includes(recipient))return;
+    const cardId=event.target.elements.source.value;
+    if (!bank.cards.some(c => c.id === cardId && !c.frozen)) return;
+    draftTransfer={amount,recipient,cardId};title.textContent='Проверить перевод';
+    content.innerHTML=row('Получатель',recipient)+row('Сумма',money(amount)+' $')+row('С карты','•• '+cardId)+row('Комиссия','0,00 $')+'<form><button class="primary">Подтвердить перевод</button><button type="button" class="bank-link" data-edit>Изменить</button></form>';
+    content.querySelector('[data-edit]').addEventListener('click',()=>{showPanel('transfer',transferButton);content.querySelector('#recipient').value=recipient;content.querySelector('#amount').value=value;content.querySelector('[name=source]').value=cardId;});
+    content.querySelector('.primary').focus();return;
+  }
+  recordOperation('topup', amount);
   title.textContent = 'Готово';
   content.innerHTML = row('Сумма', money(amount) + ' $') + '<p>Демо-операция добавлена в историю.</p>';
   closeButton.focus();
 });
-if (location.hash === '#card-5312') showPanel('cards', document.querySelector('.account'));
