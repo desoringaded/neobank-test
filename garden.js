@@ -1,5 +1,5 @@
 import { SceneController } from './scene.js';
-import { bank, installBank, recordOperation, recipients } from './bank.js';
+import { bank, installBank, recordOperation, recipients, activeCards, selectedCard, masked } from './bank.js';
 import { installGlass } from './glass.js';
 
 const clip = name => 'assets/scenes/' + name + '.mp4';
@@ -46,7 +46,7 @@ const title = document.querySelector('#sheet-title');
 const closeButton = document.querySelector('.close');
 const transferButton = document.querySelector('[data-open=transfer]');
 const titles = { topup: 'Пополнить', transfer: 'Перевести', qr: 'QR карты', staking: 'Стейкинг USDT' };
-const bankPanels = new Set(['cards', 'history', 'profile', 'notifications']);
+const bankPanels = new Set(['cards', 'choose', 'history', 'profile', 'notifications']);
 let draftTransfer;
 const openBank = installBank();
 let opener;
@@ -55,23 +55,41 @@ const money = value => (value / 100).toLocaleString('ru-RU', { minimumFractionDi
 const row = (label, value) => '<div class="row"><span>' + label + '</span><strong>' + value + '</strong></div>';
 
 function sourceCardField() {
-  const available = bank.cards.filter(card => !card.frozen);
-  if (available.length === 1) {
-    return '<input type="hidden" name="source" value="' + available[0].id + '"><p>С карты •• ' + available[0].id + '</p>';
-  }
-  return '<label for="source">С карты</label><select id="source" name="source">' +
-    available.map(card => '<option value="' + card.id + '">Garden •• ' + card.id + '</option>').join('') + '</select>';
+  const available = activeCards().filter(card => !card.frozen);
+  const currentId = selectedCard()?.id;
+  const options = available.map(card => `<option value="${card.id}" ${card.id === currentId ? 'selected' : ''}>Карта ${masked(card.id)}</option>`);
+  return '<label for="source">Карта списания</label><select id="source" name="source">' + options.join('') + '</select>';
+}
+
+function moneyForm(isTransfer) {
+  const keys = ['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(key =>
+    `<button type="button" data-digit="${key}" aria-label="${key === '⌫' ? 'Стереть цифру' : key}">${key}</button>`).join('');
+  return `<form novalidate class="money-form">
+    <div class="amount-block">
+      <label for="amount">Сумма</label>
+      <div class="amount-field"><span aria-hidden="true">$</span>
+        <input id="amount" name="amount" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0" aria-describedby="available amount-error">
+      </div>
+      <small id="available">На основном счёте ${money(bank.balance)} $</small>
+      <small id="amount-error" role="status"></small>
+    </div>
+    ${isTransfer ? '<label for="recipient">Получатель</label><select id="recipient" name="recipient">' +
+      recipients.map(name => '<option>' + name + '</option>').join('') + '</select>' + sourceCardField() : ''}
+    <button class="primary">${isTransfer ? 'Продолжить' : 'Пополнить счёт'}</button>
+    <div class="number-pad" role="group" aria-label="Цифровая клавиатура">${keys}</div>
+  </form>`;
 }
 
 function showPanel(key, trigger) {
   if (key === 'home') { document.querySelector('.home-scroll').scrollTo({top:0,behavior:'smooth'}); return; }
   if (bankPanels.has(key)) {
-    openBank(trigger.classList.contains('account') ? 'card/5312' : key);
+    openBank(key);
     return;
   }
   panel = key;
   const isTransfer = key === 'transfer';
   overlay.classList.toggle('transfer-overlay', isTransfer);
+  overlay.classList.toggle('money-overlay', isTransfer || key === 'topup');
   overlay.classList.remove('transfer-leaving');
   overlay.inert = false;
   screen.dataset.view = isTransfer ? 'transfer' : 'home';
@@ -87,17 +105,17 @@ function showPanel(key, trigger) {
       break;
     default:
       draftTransfer = null;
-      if (isTransfer && bank.cards.every(card => card.frozen)) {
-        html = '<p>Все карты заморожены. Чтобы сделать перевод, разморозьте карту в разделе «Карты».</p>';
+      if (isTransfer && !activeCards().some(card => !card.frozen)) {
+        html = '<p>Для перевода нужна активная карта. Откройте раздел «Карты», чтобы выпустить или разморозить её.</p>';
         break;
       }
-      html = '<form>' + (isTransfer ? '<label for="recipient">Получатель</label><select id="recipient" name="recipient">'+recipients.map(name=>'<option>'+name+'</option>').join('')+'</select>' : '') + '<label for="amount">Сумма в долларах</label><input id="amount" name="amount" type="text" inputmode="decimal" maxlength="12" required placeholder="0,00" autocomplete="off">' +
-        (isTransfer ? sourceCardField() : '<p>Демо-пополнение карты •••• 5312.</p>') + '<button class="primary">' + (isTransfer?'Продолжить':titles[key]) + '</button></form>';
+      html = moneyForm(isTransfer);
   }
   content.innerHTML = html;
   overlay.hidden = false;
   dashboard.inert = true;
-  closeButton.focus({ preventScroll: true });
+  const focusTarget = content.querySelector('#amount') || (overlay.classList.contains('money-overlay') ? closeButton : overlay.querySelector('.sheet-handle'));
+  focusTarget.focus({ preventScroll: true });
 }
 function closePanel(keepDashboardHidden = false) {
   if (panel === 'transfer') {
@@ -146,8 +164,8 @@ const scene = new SceneController(document.querySelector('.scene'), {
 
 function syncRoute() {
   const route = sceneRoute();
-  if (route === 'transfer' && panel !== 'transfer') transferButton.setAttribute('aria-busy', 'true');
-  else transferButton.removeAttribute('aria-busy');
+  if (route === 'transfer' && panel !== 'transfer') showPanel('transfer', transferButton);
+  if (route === 'home' && panel === 'transfer') closePanel();
   scene.setRoute(route);
 }
 
@@ -158,7 +176,7 @@ scene.addEventListener('statechange', ({ detail: { view } }) => {
   } else if (view === 'returning' && panel === 'transfer') {
     closePanel(true);
   } else if (view === 'home') {
-    if (panel === 'transfer') closePanel();
+    if (panel === 'transfer' && sceneRoute() === 'home') closePanel();
     else if (screen.dataset.view === 'returning') {
       screen.dataset.view = 'home';
       dashboard.inert = screen.classList.contains('bank-open');
@@ -205,17 +223,57 @@ document.addEventListener('keydown', event => {
   }
   if (overlay.hidden || overlay.inert) return;
   if (event.key !== 'Tab') return;
-  const controls = [...overlay.querySelectorAll('button, input, select')];
+  const controls = [...overlay.querySelectorAll('button, input, select')].filter(el => el.getClientRects().length && !el.disabled);
   const first = controls[0], last = controls.at(-1);
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
-content.addEventListener('input', event => event.target.setCustomValidity(''));
+const handle = overlay.querySelector('.sheet-handle');
+handle.addEventListener('click', dismiss);
+let dragStart;
+handle.addEventListener('pointerdown', event => {
+  dragStart = event.clientY;
+  handle.setPointerCapture(event.pointerId);
+});
+handle.addEventListener('pointerup', event => {
+  if (event.clientY - dragStart > 22) dismiss();
+  dragStart = undefined;
+});
+
+function updateKeyboardInset() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const bounds = screen.getBoundingClientRect();
+  const covered = Math.max(0, bounds.bottom - viewport.height - viewport.offsetTop);
+  screen.style.setProperty('--keyboard-inset', covered * screen.clientHeight / bounds.height + 'px');
+}
+window.visualViewport?.addEventListener('resize', updateKeyboardInset);
+window.visualViewport?.addEventListener('scroll', updateKeyboardInset);
+content.addEventListener('input', event => {
+  if (event.target.id !== 'amount') return;
+  event.target.removeAttribute('aria-invalid');
+  content.querySelector('#amount-error').textContent = '';
+});
+content.addEventListener('pointerdown', event => {
+  if (event.target.closest('[data-digit]')) event.preventDefault();
+});
+content.addEventListener('click', event => {
+  const key = event.target.closest('[data-digit]')?.dataset.digit;
+  if (!key) return;
+  const input = content.querySelector('#amount');
+  let start = input.selectionStart;
+  const end = input.selectionEnd;
+  if (key === '⌫' && start === end) start = Math.max(0, start - 1);
+  if (key !== '⌫' && input.value.length - (end-start) >= input.maxLength) return;
+  input.setRangeText(key === '⌫' ? '' : key, start, end, 'end');
+  input.focus({preventScroll:true});
+  input.dispatchEvent(new Event('input', {bubbles:true}));
+});
 content.addEventListener('submit', event => {
   event.preventDefault();
   if (panel !== 'transfer' && panel !== 'topup') return;
   if (panel === 'transfer' && draftTransfer) {
-    if(draftTransfer.amount > bank.balance || !bank.cards.some(c => c.id === draftTransfer.cardId && !c.frozen)) { showPanel('transfer',transferButton); return; }
+    if(draftTransfer.amount > bank.balance || !activeCards().some(c => c.id === draftTransfer.cardId && !c.frozen)) { showPanel('transfer',transferButton); return; }
     const { amount, recipient, cardId } = draftTransfer;
     draftTransfer = null;
     const entry = recordOperation('transfer', amount, recipient, cardId);
@@ -228,17 +286,19 @@ content.addEventListener('submit', event => {
   const value = input.value.trim().replace(',', '.');
   const amount = Math.round(Number(value) * 100);
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(value) || amount <= 0 || (panel === 'transfer' && amount > bank.balance)) {
-    input.setCustomValidity(panel === 'transfer' && amount > bank.balance ? 'Недостаточно средств' : 'Введите положительную сумму с точностью до цента');
-    input.reportValidity();
+    input.setAttribute('aria-invalid','true');
+    content.querySelector('#amount-error').textContent = panel === 'transfer' && amount > bank.balance
+      ? 'На счёте недостаточно денег' : 'Введите сумму больше нуля, до двух знаков после запятой';
+    input.focus({preventScroll:true});
     return;
   }
   if(panel==='transfer'){
     const recipient=event.target.elements.recipient.value;
     if(!recipients.includes(recipient))return;
     const cardId=event.target.elements.source.value;
-    if (!bank.cards.some(c => c.id === cardId && !c.frozen)) return;
+    if (!activeCards().some(c => c.id === cardId && !c.frozen)) return;
     draftTransfer={amount,recipient,cardId};title.textContent='Проверить перевод';
-    content.innerHTML=row('Получатель',recipient)+row('Сумма',money(amount)+' $')+row('С карты','•• '+cardId)+row('Комиссия','0,00 $')+'<form><button class="primary">Подтвердить перевод</button><button type="button" class="bank-link" data-edit>Изменить</button></form>';
+    content.innerHTML=row('Получатель',recipient)+row('Сумма',money(amount)+' $')+row('Счёт','Основной · USD')+row('Карта',masked(cardId))+row('Комиссия','0,00 $')+'<form><button class="primary">Подтвердить перевод</button><button type="button" class="bank-link" data-edit>Изменить</button></form>';
     content.querySelector('[data-edit]').addEventListener('click',()=>{showPanel('transfer',transferButton);content.querySelector('#recipient').value=recipient;content.querySelector('#amount').value=value;content.querySelector('[name=source]').value=cardId;});
     content.querySelector('.primary').focus();return;
   }
