@@ -258,6 +258,7 @@
 }
 @media(pointer:fine){
   .money-overlay .sheet:has(.money-form){display:flex;flex-direction:column}
+  .money-overlay #sheet-content:has(.money-form){display:flex;flex:1;flex-direction:column}
   .sheet .money-form{flex:1;min-height:0;display:flex;flex-direction:column}
   .money-form .primary{margin-top:auto;flex:none}
   .money-form .number-pad{flex:none}
