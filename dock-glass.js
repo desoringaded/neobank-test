@@ -2,8 +2,7 @@ import { createDisplacementFilter, lensOffset } from './lens.js';
 
 const displacementScale = 64;
 
-// Distance inward from the rounded capsule. Only its bevel replaces pixels;
-// the live list stays directly visible across the entire flat centre.
+// The rounded band bends the live list. The flat centre only diffuses it.
 function rimAt(x, y, width, height) {
   const radius = height / 2;
   const capX = Math.max(radius, Math.min(width - radius, x));
@@ -46,7 +45,8 @@ function makeOptics(defs, dock, tab, key) {
     }
   }
   ctx.putImageData(map, 0, 0);
-  const filter = createDisplacementFilter(defs, 'garden-dock-' + key, canvas, displacementScale, .45);
+  const frost = parseFloat(getComputedStyle(dock).getPropertyValue('--dock-frost'));
+  const filter = createDisplacementFilter(defs, 'garden-dock-' + key, canvas, displacementScale, frost);
   ctx.putImageData(mask, 0, 0);
   return { filter, bevel: 'url("' + canvas.toDataURL() + '")' };
 }

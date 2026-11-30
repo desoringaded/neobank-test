@@ -23,6 +23,7 @@
 .screen .bank-page { animation: none; }
 .screen .dock {
   animation: none;
+  --dock-frost: 7px;
   background: transparent;
   --tint: transparent;
   left: 50%;
@@ -36,15 +37,14 @@
 }
 .screen .dock::before {
   background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  z-index: -2;
+  -webkit-backdrop-filter: blur(var(--dock-frost));
+  backdrop-filter: blur(var(--dock-frost));
   box-shadow: inset 0 1.5px 2px rgb(255 252 255 / 14%), inset 0 -2px 2.5px rgb(220 209 233 / 8%);
 }
 .screen .dock[data-dock-glass="backdrop"]::before {
   -webkit-backdrop-filter: var(--dock-lens);
   backdrop-filter: var(--dock-lens);
-  -webkit-mask-image: var(--dock-bevel);
-  mask-image: var(--dock-bevel);
 }
 .screen .dock::after { background: var(--dock-rim); }
 .screen .dock .dock-glass-crop,
@@ -56,7 +56,7 @@
 .screen .dock .dock-glass-crop {
   border-radius: inherit;
   overflow: hidden;
-  z-index: -2;
+  z-index: -1;
   -webkit-mask-image: var(--dock-bevel);
   mask-image: var(--dock-bevel);
 }
@@ -120,13 +120,14 @@
 }
 .transfer-leaving .sheet-material { animation: transfer-sheet-out 300ms ease both; }
 .sheet-material {
+  --sheet-frost: 12px;
   position: absolute;
   inset: 55px 0 0;
   border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
   overflow: hidden;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: var(--sheet-optics, blur(2px));
+  -webkit-backdrop-filter: blur(var(--sheet-frost));
+  backdrop-filter: var(--sheet-optics, blur(var(--sheet-frost)));
 }
 .sheet-material::after {
   content: "";
@@ -146,6 +147,7 @@
   visibility: hidden;
 }
 .action-lens { z-index: -2; }
+.sheet-lens { filter: blur(2px); }
 :is(.action-lens,.sheet-lens)[data-ready] { visibility: visible; }
 .orb:has(> .action-lens[data-ready])::before {
   -webkit-backdrop-filter: none;

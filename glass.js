@@ -190,7 +190,9 @@ function installSheetLens(material) {
   function resize() {
     const w = material.clientWidth, h = material.clientHeight;
     if (!w || !h || previousSize === w + ',' + h) return;
-    const radius = parseFloat(getComputedStyle(material).borderTopLeftRadius);
+    const style = getComputedStyle(material);
+    const radius = parseFloat(style.borderTopLeftRadius);
+    const frost = parseFloat(style.getPropertyValue('--sheet-frost'));
     map.width = Math.ceil(w / 2);
     map.height = Math.ceil(h / 2);
     const pixels = ctx.createImageData(map.width, map.height);
@@ -205,7 +207,7 @@ function installSheetLens(material) {
     }
     ctx.putImageData(pixels, 0, 0);
     const id = 'garden-sheet-' + (++generation);
-    const filter = createDisplacementFilter(defs, id, map, scale, 2, w, h);
+    const filter = createDisplacementFilter(defs, id, map, scale, frost, w, h);
     material.style.setProperty('--sheet-optics', filter);
     if (previousId) document.getElementById(previousId)?.remove();
     previousId = id;
