@@ -3,7 +3,7 @@
 export function installGlass(screen) {
   const scene = screen.querySelector('.scene');
   const dashboard = screen.querySelector('.dashboard');
-  const lenses = [...dashboard.querySelectorAll('.glass')].map(element => ({
+  const lenses = [...dashboard.querySelectorAll('.glass:not(.dock)')].map(element => ({
     element, control: element.closest('.actions button') || element
   }));
   const canvas = document.createElement('canvas');

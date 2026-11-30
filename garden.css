@@ -36,7 +36,7 @@ button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7
 .glass{position:relative;isolation:isolate;border-radius:999px;--tint:transparent}
 .glass::before,.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .glass::before{z-index:-1;background:var(--tint);backdrop-filter:blur(6px) saturate(1.08);-webkit-backdrop-filter:blur(6px) saturate(1.08);box-shadow:inset 0 4px 4px rgba(255,255,255,.04),inset 0 -2px 3px rgba(0,0,0,.06)}
-.screen[data-optics="live"] .dashboard .glass::before{backdrop-filter:none;-webkit-backdrop-filter:none}
+.screen[data-optics="live"] .dashboard .glass:not(.dock)::before{backdrop-filter:none;-webkit-backdrop-filter:none}
 .glass-optics{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .glass::after{padding:1px;background:conic-gradient(from 320deg,rgba(255,245,251,.18),rgba(255,255,255,.018) 59deg,transparent 110deg,rgba(255,240,246,.19) 176deg,transparent 232deg,rgba(255,255,255,.018) 277deg,rgba(255,245,251,.18));mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 .orb{width:57px;height:57px;display:grid;place-items:center}
@@ -60,7 +60,8 @@ button.glass:active,.actions button:active .glass,.offer:active{transform:scale(
 .offer strong{font-size:18px;line-height:22px;letter-spacing:-.45px;font-weight:500}
 .offer small{font-size:14px;line-height:17px;color:#ffffff99;letter-spacing:-.35px}
 .accent{color:var(--accent);transition:transform .2s}
-.dock{position:absolute;top:789px;left:46px;width:311px;height:63px;padding:4px;display:flex;align-items:center;--tint:rgba(255,255,255,.04)}
+.dock{position:absolute;bottom:22px;left:46px;width:311px;height:63px;padding:4px;display:flex;align-items:center;--tint:#17131bba}
+.dock::before{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .dock button{height:56px;flex:1;display:grid;align-content:center;justify-items:center;font-size:14px;line-height:17px;letter-spacing:-.25px;color:#ffffff99;border-radius:96px}
 .dock button svg{color:#fff}
 .dock [aria-current]{background:radial-gradient(ellipse 102px 57px at 46% 99%,#ff057e66,#83074666 50%,#06080d66);box-shadow:inset 0 4px 4px #ffffff0a;color:var(--accent)}

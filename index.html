@@ -24,6 +24,9 @@
       <symbol id="history" viewBox="0 0 24 24"><path d="M3.2 10a8.7 8.7 0 1 1 1.1 6.8M3 5.9V10h4.2M12 7.4v5.1l3.4 2"/></symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M5.5 12h13m-5.8-5.8 5.8 5.8-5.8 5.8"/></symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9"/></symbol>
+      <symbol id="transfer-up" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+      <symbol id="transfer-down" viewBox="0 0 24 24"><path d="M18 6 6 18m10 0H6V8"/></symbol>
     </defs>
   </svg>
   <main class="stage" aria-label="GARDEN">
@@ -39,7 +42,7 @@
           <header>
             <button class="glass orb profile" type="button" data-open="profile" aria-label="Профиль"><svg><use href="#profile"/></svg></button>
             <button class="glass account" type="button" data-open="cards" aria-label="Карта с номером, оканчивающимся на 5312"><span>**** 5312</span><img src="assets/caret.svg" alt=""></button>
-            <button class="glass orb bell" type="button" data-open="notifications" aria-label="Уведомления"><svg><use href="#bell"/></svg></button>
+            <button class="glass orb bell" type="button" data-open="notifications" aria-label="Уведомления"><svg><use href="#bell"/></svg><span class="bell-dot" aria-hidden="true" hidden></span></button>
             <h1 class="balance"><span id="balance">12 000,32</span><span class="currency"> $</span></h1>
           </header>
           <div class="actions" role="group" aria-label="Операции">
